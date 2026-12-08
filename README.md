@@ -207,6 +207,43 @@ The default `ACH_VERSION` in the makefile is this commit. If you use an older ac
 
 The `balanceFile` and `createFileWithGeneratedID` methods need a moov-io/ach server that is newer than v1.70.1. Ach v1.69.1 and v1.70.1 servers do not have these endpoints.
 
+## Upgrade Notes
+
+This client is generated from moov-io/ach master `82c06daf`. Compared with the client from ach v1.62.0, some call signatures changed. Check your calls to these methods before you upgrade.
+
+### `segmentFile`
+
+Before: `segmentFile(xRequestID?, body?, options?)`
+
+After: `segmentFile(body, xRequestID?, options?)`
+
+The first argument is now the ACH file. If you pass two strings in the old order, the client sends the request ID as the body, and it sends the ACH file in the `X-Request-ID` header. TypeScript does not report this error when both arguments are strings.
+
+```ts
+// Before
+await api.segmentFile('request-001', nacha);
+
+// After
+await api.segmentFile(nacha, 'request-001');
+```
+
+### `preserveBatchNumbers`
+
+`checkFile`, `createFile`, `createNewFile` and `validateFile` have a new optional `preserveBatchNumbers` argument. It is directly before `preserveSpaces`. Each later positional argument moves one place to the right.
+
+| Method | Position of `preserveBatchNumbers` | Position of `preserveSpaces` before | Position of `preserveSpaces` now |
+|:--|:--|:--|:--|
+| `checkFile` | 19 | 19 | 20 |
+| `validateFile` | 19 | 19 | 20 |
+| `createFile` | 21 | 21 | 22 |
+| `createNewFile` | 21 | 21 | 22 |
+
+All these arguments are optional booleans. TypeScript does not report an error when an old positional call sends a flag to a different query parameter. If you pass these flags by position, count the arguments again, or pass `undefined` for `preserveBatchNumbers`. If you do not pass the later flags by position, no change is necessary.
+
+### `deleteACHFile`
+
+`deleteACHFile` now returns `AxiosPromise<DeleteFileResponse>` instead of `AxiosPromise<void>`. If your code gives the result the type `AxiosPromise<void>`, update that type.
+
 ## Generating Docs
 
 ```bash
