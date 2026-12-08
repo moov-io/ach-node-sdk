@@ -70,9 +70,10 @@ const achFilesApi = new ACHFilesApi(configuration);
 List files on the server:
 
 ```js
-const { data } = await achFilesApi.getFiles();
-console.log(data);
-// { files: [], error: null }
+achFilesApi.getFiles().then(({ data }) => {
+  console.log(data);
+  // { files: [], error: null }
+});
 ```
 
 `createFile` and `createNewFile` take `body` as a `string`. The client sends that string as `text/plain`. The server accepts either NACHA text or JSON (use `JSON.stringify` on a `CreateFile` object). Amounts are integer cents. On a failed request, the server error message is at `error.response.data.error`.
@@ -205,7 +206,7 @@ make client ACH_VERSION=82c06daf47ad6ff45253a9594c2557656283906f
 
 The default `ACH_VERSION` in the makefile is this commit. If you use an older ach tag, the generated client does not have the newer endpoints.
 
-The `balanceFile` and `createFileWithGeneratedID` methods need a moov-io/ach server that is newer than v1.70.1. Ach v1.69.1 and v1.70.1 servers do not have these endpoints.
+The `balanceFile` and `createFileWithGeneratedID` methods are new in this client. The moov-io/ach servers v1.69.1 and v1.70.1 already have the matching endpoints: `POST /files/{fileID}/balance`, and `POST /files/{fileID}` with the file ID `create`.
 
 ## Upgrade Notes
 
