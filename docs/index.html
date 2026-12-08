@@ -50,7 +50,7 @@
 </code><button type="button">Copy</button></pre>
 
 <p>List files on the server:</p>
-<pre><code class="js"><span class="hl-3">const</span><span class="hl-1"> { </span><span class="hl-4">data</span><span class="hl-1"> } = </span><span class="hl-5">await</span><span class="hl-1"> </span><span class="hl-6">achFilesApi</span><span class="hl-1">.</span><span class="hl-0">getFiles</span><span class="hl-1">();</span><br/><span class="hl-6">console</span><span class="hl-1">.</span><span class="hl-0">log</span><span class="hl-1">(</span><span class="hl-6">data</span><span class="hl-1">);</span><br/><span class="hl-7">// { files: [], error: null }</span>
+<pre><code class="js"><span class="hl-6">achFilesApi</span><span class="hl-1">.</span><span class="hl-0">getFiles</span><span class="hl-1">().</span><span class="hl-0">then</span><span class="hl-1">(({ </span><span class="hl-6">data</span><span class="hl-1"> }) </span><span class="hl-3">=&gt;</span><span class="hl-1"> {</span><br/><span class="hl-1">  </span><span class="hl-6">console</span><span class="hl-1">.</span><span class="hl-0">log</span><span class="hl-1">(</span><span class="hl-6">data</span><span class="hl-1">);</span><br/><span class="hl-1">  </span><span class="hl-7">// { files: [], error: null }</span><br/><span class="hl-1">});</span>
 </code><button type="button">Copy</button></pre>
 
 <p><code>createFile</code> and <code>createNewFile</code> take <code>body</code> as a <code>string</code>. The client sends that string as <code>text/plain</code>. The server accepts either NACHA text or JSON (use <code>JSON.stringify</code> on a <code>CreateFile</code> object). Amounts are integer cents. On a failed request, the server error message is at <code>error.response.data.error</code>.</p>
@@ -76,7 +76,7 @@
 </code><button type="button">Copy</button></pre>
 
 <p>The default <code>ACH_VERSION</code> in the makefile is this commit. If you use an older ach tag, the generated client does not have the newer endpoints.</p>
-<p>The <code>balanceFile</code> and <code>createFileWithGeneratedID</code> methods need a moov-io/ach server that is newer than v1.70.1. Ach v1.69.1 and v1.70.1 servers do not have these endpoints.</p>
+<p>The <code>balanceFile</code> and <code>createFileWithGeneratedID</code> methods are new in this client. The moov-io/ach servers v1.69.1 and v1.70.1 already have the matching endpoints: <code>POST /files/{fileID}/balance</code>, and <code>POST /files/{fileID}</code> with the file ID <code>create</code>.</p>
 <h2 id="upgrade-notes" class="tsd-anchor-link">Upgrade Notes<a href="#upgrade-notes" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
 <p>This client is generated from moov-io/ach master <code>82c06daf</code>. Compared with the client from ach v1.62.0, some call signatures changed. Check your calls to these methods before you upgrade.</p>
 <h3 id="segmentfile" class="tsd-anchor-link">segmentFile<a href="#segmentfile" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h3>
