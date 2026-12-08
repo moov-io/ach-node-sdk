@@ -32,14 +32,14 @@ Install in your Node.js or TypeScript project using npm:
 npm install ach-node-sdk
 ```
 
-The npm `latest` tag is still 1.12.0 (published August 2024). GitHub's latest release is v1.14.0, which adds `createNewFile`, `mergeFiles`, and `reverseFile`. Until a 1.14.x (or later) release is published to npm, clone this repository and install a local tarball:
+The npm `latest` tag is still 1.12.0 (published August 2024). GitHub's latest release is v1.14.0, which adds `createNewFile`, `mergeFiles`, and `reverseFile`. This repository is at 2.0.0. Until 2.0.0 is published to npm, clone this repository and install a local tarball:
 
 ```bash
 git clone https://github.com/moov-io/ach-node-sdk.git
 cd ach-node-sdk
 npm ci
 npm pack
-npm install ./ach-node-sdk-1.14.0.tgz
+npm install ./ach-node-sdk-2.0.0.tgz
 ```
 
 `npm pack` compiles TypeScript into `dist/` before it writes the tarball.
@@ -215,7 +215,15 @@ The `balanceFile` and `createFileWithGeneratedID` methods are new in this client
 
 ## Upgrade Notes
 
-This client is generated from moov-io/ach master `82c06daf`. Compared with the client from ach v1.62.0, some call signatures changed. Check your calls to these methods before you upgrade.
+Version 2.0.0 is a major version. It contains changes that are not compatible with 1.x. This client is generated from moov-io/ach master `82c06daf`. Check your calls to the methods below before you upgrade from 1.x to 2.0.0. The positions in the tables below are compared with 1.14.0. In 1.12.0 and 1.13.0, `checkFile`, `createFile` and `validateFile` have fewer arguments, and the flags are in a different order. If you use 1.12.0 or 1.13.0, count the arguments of each positional call again.
+
+The breaking changes in 2.0.0 are:
+
+- `segmentFile`: the first argument is now the ACH file, not the request ID.
+- `preserveBatchNumbers`: this new argument moves each later positional argument of `checkFile`, `createFile`, `createNewFile` and `validateFile` one place to the right. The later arguments include `xRequestID`, `validateOpts` and the Axios `options` argument.
+- `SegmentFile.file` is now required.
+- `CreateFile.batches`, `CreateFile.IATBatches` and `FileHeader.fileCreationDate` are now optional.
+- `deleteACHFile`: the return type is now `AxiosPromise<DeleteFileResponse>` instead of `AxiosPromise<void>`.
 
 ### segmentFile
 
@@ -237,14 +245,40 @@ await api.segmentFile(nacha, 'request-001');
 
 `checkFile`, `createFile`, `createNewFile` and `validateFile` have a new optional `preserveBatchNumbers` argument. It is directly before `preserveSpaces`. Each later positional argument moves one place to the right.
 
-| Method | Position of `preserveBatchNumbers` | Position of `preserveSpaces` before | Position of `preserveSpaces` now |
+| Method | Position of `preserveBatchNumbers` in 2.0.0 | Position of `preserveSpaces` in 1.14.0 | Position of `preserveSpaces` in 2.0.0 |
 |:--|:--|:--|:--|
 | `checkFile` | 19 | 19 | 20 |
 | `validateFile` | 19 | 19 | 20 |
 | `createFile` | 21 | 21 | 22 |
 | `createNewFile` | 21 | 21 | 22 |
 
-All these arguments are optional booleans. TypeScript does not report an error when an old positional call sends a flag to a different query parameter. If you pass these flags by position, count the arguments again, or pass `undefined` for `preserveBatchNumbers`. If you do not pass the later flags by position, no change is necessary.
+All these arguments are optional booleans. TypeScript does not report an error when an old positional call sends a flag to a different query parameter. If you pass these flags by position, add `undefined` at position 19 (`checkFile` and `validateFile`) or position 21 (`createFile` and `createNewFile`) of the old call. The later arguments of the call then move one place to the right, to their new positions. If you do not pass the later flags by position, no change is necessary.
+
+### Request ID and Axios options
+
+The new `preserveBatchNumbers` argument also moves `xRequestID`, `validateOpts` and the Axios `options` argument of `checkFile`, `createFile`, `createNewFile` and `validateFile` one place to the right.
+
+| Method | Argument | Position in 1.14.0 | Position in 2.0.0 |
+|:--|:--|:--|:--|
+| `checkFile` | `xRequestID` | 26 | 27 |
+| `checkFile` | `options` | 27 | 28 |
+| `createFile` | `options` | 28 | 29 |
+| `createNewFile` | `options` | 28 | 29 |
+| `validateFile` | `xRequestID` | 26 | 27 |
+| `validateFile` | `validateOpts` | 27 | 28 |
+| `validateFile` | `options` | 28 | 29 |
+
+In `createFile` and `createNewFile`, `xRequestID` is argument 3. This position does not change.
+
+A JavaScript call that passes the Axios `options` object by position in the old last position now sends that object as a different argument:
+
+- `checkFile`: the object becomes `xRequestID`. The client sends `[object Object]` in the `X-Request-ID` header.
+- `createFile` and `createNewFile`: the object becomes `unorderedBatchNumbers`. The client puts the properties of the object in the query parameters, for example `unorderedBatchNumbers.timeout=5000`.
+- `validateFile`: the object becomes `validateOpts`. The client can put the object in the request body of `POST /files/{fileID}/validate`.
+
+In all these cases, the per-call Axios settings, for example headers and timeout, are not used. TypeScript reports an error for `checkFile`, `createFile` and `createNewFile`, because the object is in a position that expects a string or a boolean. For `validateFile`, TypeScript reports an error when the object has no property in common with `ValidateOpts`, for example an object with only `timeout`. TypeScript does not report an error when the object has the type `any`.
+
+To correct a 1.14.0 call that passes these arguments by position, add `undefined` one time at the position of `preserveBatchNumbers`: position 19 for `checkFile` and `validateFile`, and position 21 for `createFile` and `createNewFile`. Each later argument of the call, including the Axios `options` object, then moves one place to the right, to its new position.
 
 ### deleteACHFile
 
