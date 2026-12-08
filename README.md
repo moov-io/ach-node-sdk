@@ -86,6 +86,7 @@ import {
   Configuration,
   CreateFile,
   EntryDetailTransactionCodeEnum,
+  ModelError,
 } from 'ach-node-sdk';
 
 const achFilesApi = new ACHFilesApi(
@@ -134,8 +135,10 @@ async function buildPayrollFile() {
     console.log(created.data.id);
 
     const validated = await achFilesApi.validateFile('payroll-001');
-    if (validated.data && validated.data.error) {
-      throw new Error(validated.data.error);
+    // The response body is a ModelError object with an `error` message.
+    const validation = validated.data as unknown as ModelError;
+    if (validation.error) {
+      throw new Error(validation.error);
     }
 
     const contents = await achFilesApi.getFileContents('payroll-001');
@@ -153,7 +156,7 @@ buildPayrollFile();
 
 ```ts
 import * as fs from 'fs';
-import { ACHFilesApi, Configuration } from 'ach-node-sdk';
+import { ACHFilesApi, Configuration, ModelError } from 'ach-node-sdk';
 
 const achFilesApi = new ACHFilesApi(
   new Configuration({ basePath: 'http://localhost:8080' })
@@ -166,8 +169,10 @@ async function parseAchFile() {
     console.log(created.data.id);
 
     const validated = await achFilesApi.validateFile('upload-001');
-    if (validated.data && validated.data.error) {
-      throw new Error(validated.data.error);
+    // The response body is a ModelError object with an `error` message.
+    const validation = validated.data as unknown as ModelError;
+    if (validation.error) {
+      throw new Error(validation.error);
     }
 
     const contents = await achFilesApi.getFileContents('upload-001');
