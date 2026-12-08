@@ -1,6 +1,6 @@
-# The committed TypeScript client was generated from moov-io/ach master at babc1f34.
+# The committed TypeScript client was generated from moov-io/ach master at 82c06daf.
 # ACH_VERSION can be a tag, a branch, or a commit (for example v1.70.1 or master).
-ACH_VERSION ?= babc1f34f15ba51bb2a7dc1612bc8e8b07329bba
+ACH_VERSION ?= 82c06daf47ad6ff45253a9594c2557656283906f
 OPENAPI_GENERATOR_VERSION ?= 6.6.0
 
 .PHONY: build

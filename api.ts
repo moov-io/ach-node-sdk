@@ -1555,6 +1555,45 @@ export interface CreateFile {
     'advBatchControl'?: ADVBatchControl;
 }
 /**
+ * A response for a File that is not valid. The `file` is the File as the server read it, so it can have values that a valid File does not have.
+ * @export
+ * @interface CreateFileErrorResponse
+ */
+export interface CreateFileErrorResponse {
+    /**
+     * File ID
+     * @type {string}
+     * @memberof CreateFileErrorResponse
+     */
+    'id'?: string;
+    /**
+     * The File that the request sent. It can have values that are not valid.
+     * @type {object}
+     * @memberof CreateFileErrorResponse
+     */
+    'file'?: object;
+    /**
+     * The same value as `id`. Use `id`.
+     * @type {string}
+     * @memberof CreateFileErrorResponse
+     * @deprecated
+     */
+    'ID'?: string;
+    /**
+     * The same value as `file`. Use `file`.
+     * @type {object}
+     * @memberof CreateFileErrorResponse
+     * @deprecated
+     */
+    'File'?: object;
+    /**
+     * An error message describing the problem intended for humans.
+     * @type {string}
+     * @memberof CreateFileErrorResponse
+     */
+    'error'?: string;
+}
+/**
  * 
  * @export
  * @interface CreateFileResponse
@@ -1578,6 +1617,26 @@ export interface CreateFileResponse {
      * @memberof CreateFileResponse
      */
     'error'?: string;
+}
+/**
+ * 
+ * @export
+ * @interface DeleteFileResponse
+ */
+export interface DeleteFileResponse {
+    /**
+     * An error message describing the problem intended for humans. The value is null when the File was deleted.
+     * @type {string}
+     * @memberof DeleteFileResponse
+     */
+    'error'?: string | null;
+    /**
+     * The same value as `error`. Use `error`.
+     * @type {string}
+     * @memberof DeleteFileResponse
+     * @deprecated
+     */
+    'err'?: string | null;
 }
 /**
  * 
@@ -4283,7 +4342,7 @@ export const ACHFilesApiFp = function(configuration?: Configuration) {
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async deleteACHFile(fileID: string, xRequestID?: string, options?: AxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<void>> {
+        async deleteACHFile(fileID: string, xRequestID?: string, options?: AxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<DeleteFileResponse>> {
             const localVarAxiosArgs = await localVarAxiosParamCreator.deleteACHFile(fileID, xRequestID, options);
             return createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration);
         },
@@ -4670,7 +4729,7 @@ export const ACHFilesApiFactory = function (configuration?: Configuration, baseP
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        deleteACHFile(fileID: string, xRequestID?: string, options?: any): AxiosPromise<void> {
+        deleteACHFile(fileID: string, xRequestID?: string, options?: any): AxiosPromise<DeleteFileResponse> {
             return localVarFp.deleteACHFile(fileID, xRequestID, options).then((request) => request(axios, basePath));
         },
         /**

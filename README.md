@@ -197,10 +197,10 @@ npm run build
 
 `make client` regenerates the TypeScript client from a moov-io/ach OpenAPI document. It requires `make`, Java, and Maven.
 
-The committed client was generated from [moov-io/ach master at `babc1f34`](https://github.com/moov-io/ach/commit/babc1f34f15ba51bb2a7dc1612bc8e8b07329bba). The latest ach release is v1.70.1. Compared with ach v1.62.0, this client adds the `balanceFile` and `createFileWithGeneratedID` methods, the `preserveBatchNumbers` query parameter, and the `originatorDateOfBirth` and `receiverDateOfBirth` fields. `ACH_VERSION` can be a tag, a branch, or a commit. To regenerate the committed client:
+The committed client was generated from [moov-io/ach master at `82c06daf`](https://github.com/moov-io/ach/commit/82c06daf47ad6ff45253a9594c2557656283906f). The latest ach release is v1.70.1. Compared with ach v1.62.0, this client adds the `balanceFile` and `createFileWithGeneratedID` methods, the `preserveBatchNumbers` query parameter, the `originatorDateOfBirth` and `receiverDateOfBirth` fields, and the `CreateFileErrorResponse` and `DeleteFileResponse` types. `ACH_VERSION` can be a tag, a branch, or a commit. To regenerate the committed client:
 
 ```bash
-make client ACH_VERSION=babc1f34f15ba51bb2a7dc1612bc8e8b07329bba
+make client ACH_VERSION=82c06daf47ad6ff45253a9594c2557656283906f
 ```
 
 The default `ACH_VERSION` in the makefile is this commit. If you use an older ach tag, the generated client does not have the newer endpoints.
