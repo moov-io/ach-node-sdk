@@ -211,7 +211,7 @@ The `balanceFile` and `createFileWithGeneratedID` methods need a moov-io/ach ser
 
 This client is generated from moov-io/ach master `82c06daf`. Compared with the client from ach v1.62.0, some call signatures changed. Check your calls to these methods before you upgrade.
 
-### `segmentFile`
+### segmentFile
 
 Before: `segmentFile(xRequestID?, body?, options?)`
 
@@ -227,7 +227,7 @@ await api.segmentFile('request-001', nacha);
 await api.segmentFile(nacha, 'request-001');
 ```
 
-### `preserveBatchNumbers`
+### preserveBatchNumbers
 
 `checkFile`, `createFile`, `createNewFile` and `validateFile` have a new optional `preserveBatchNumbers` argument. It is directly before `preserveSpaces`. Each later positional argument moves one place to the right.
 
@@ -240,7 +240,7 @@ await api.segmentFile(nacha, 'request-001');
 
 All these arguments are optional booleans. TypeScript does not report an error when an old positional call sends a flag to a different query parameter. If you pass these flags by position, count the arguments again, or pass `undefined` for `preserveBatchNumbers`. If you do not pass the later flags by position, no change is necessary.
 
-### `deleteACHFile`
+### deleteACHFile
 
 `deleteACHFile` now returns `AxiosPromise<DeleteFileResponse>` instead of `AxiosPromise<void>`. If your code gives the result the type `AxiosPromise<void>`, update that type.
 
