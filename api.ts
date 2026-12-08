@@ -407,7 +407,7 @@ export interface Addenda10 {
      */
     'typeCode': string;
     /**
-     * Describes the type of payment (secondary SEC code): ANN - Annuity | BUS - Business/Commercial | DEP - Deposit | LOA - Loan | MIS - Miscellaneous | MOR - Mortgage | PEN - Pension | REM - Remittance | RLS - Rent/Lease | SAL - Salary/Payroll | TAX - Tax | ARC - Accounts Receivable Entry | BOC - Back Office Conversion Entry | IAT - International ACH Transaction | MTE - Machine Transfer Entry | POP - Point of Purchase Entry | POS - Point of Sale Entry | RCK - Re-presented Check Entry | SHR - Shared Network Transaction | TEL - Telephone-Initiated Transaction | WEB - Internet-Initiated Transaction 
+     * Describes the type of payment (secondary SEC code): ANN - Annuity | BUS - Business/Commercial | DEP - Deposit | LOA - Loan | MIS - Miscellaneous | MOR - Mortgage | PEN - Pension | REM - Remittance | RLS - Rent/Lease | SAL - Salary/Payroll | TAX - Tax | ARC - Accounts Receivable Entry | BOC - Back Office Conversion Entry | IAT - International ACH Transaction | MTE - Machine Transfer Entry | POP - Point of Purchase Entry | POS - Point of Sale Entry | RCK - Re-presented Check Entry | SHR - Shared Network Transaction | TEL - Telephone-Initiated Transaction | WEB - Internet-Initiated Transaction | PAY - delivered by the Federal Reserve on inbound IAT; not listed by Nacha 
      * @type {string}
      * @memberof Addenda10
      */
@@ -516,6 +516,12 @@ export interface Addenda12 {
      * @memberof Addenda12
      */
     'originatorCountryPostalCode': string;
+    /**
+     * Originator Date of Birth. Optional Nacha 2026 field in positions 74-83. Format YYYY-MM-DD. 
+     * @type {string}
+     * @memberof Addenda12
+     */
+    'originatorDateOfBirth'?: string;
     /**
      * EntryDetailSequenceNumber contains the ascending sequence number section of the Entry Detail or Corporate Entry Detail Record\'s trace number. This number is the same as the last seven digits of the trace number of the related Entry Detail Record or Corporate Entry Detail Record. 
      * @type {number}
@@ -712,6 +718,12 @@ export interface Addenda16 {
      * @memberof Addenda16
      */
     'receiverCountryPostalCode': string;
+    /**
+     * Receiver Date of Birth. Optional Nacha 2026 field in positions 74-83. Format YYYY-MM-DD. 
+     * @type {string}
+     * @memberof Addenda16
+     */
+    'receiverDateOfBirth'?: string;
     /**
      * EntryDetailSequenceNumber contains the ascending sequence number section of the Entry Detail or Corporate Entry Detail Record\'s trace number. This number is the same as the last seven digits of the trace number of the related Entry Detail Record or Corporate Entry Detail Record. 
      * @type {number}
@@ -1185,6 +1197,64 @@ export interface Addenda99Dishonored {
 /**
  * 
  * @export
+ * @interface BalanceFileRequest
+ */
+export interface BalanceFileRequest {
+    /**
+     * ABA routing number
+     * @type {string}
+     * @memberof BalanceFileRequest
+     */
+    'routingNumber': string;
+    /**
+     * Account number used to offset records
+     * @type {string}
+     * @memberof BalanceFileRequest
+     */
+    'accountNumber': string;
+    /**
+     * Account type used in offset record. Supported values are checking and savings.
+     * @type {string}
+     * @memberof BalanceFileRequest
+     */
+    'accountType': BalanceFileRequestAccountTypeEnum;
+    /**
+     * Optional memo for Offset EntryDetail record
+     * @type {string}
+     * @memberof BalanceFileRequest
+     */
+    'description'?: string;
+}
+
+export const BalanceFileRequestAccountTypeEnum = {
+    Checking: 'checking',
+    Savings: 'savings'
+} as const;
+
+export type BalanceFileRequestAccountTypeEnum = typeof BalanceFileRequestAccountTypeEnum[keyof typeof BalanceFileRequestAccountTypeEnum];
+
+/**
+ * 
+ * @export
+ * @interface BalanceFileResponse
+ */
+export interface BalanceFileResponse {
+    /**
+     * ID of the new balanced File
+     * @type {string}
+     * @memberof BalanceFileResponse
+     */
+    'id'?: string;
+    /**
+     * An error message describing the problem intended for humans. The value is null when the File was balanced.
+     * @type {string}
+     * @memberof BalanceFileResponse
+     */
+    'error'?: string | null;
+}
+/**
+ * 
+ * @export
  * @interface Batch
  */
 export interface Batch {
@@ -1458,13 +1528,13 @@ export interface CreateFile {
      * @type {Array<Batch>}
      * @memberof CreateFile
      */
-    'batches': Array<Batch>;
+    'batches'?: Array<Batch>;
     /**
      * 
      * @type {Array<IATBatch>}
      * @memberof CreateFile
      */
-    'IATBatches': Array<IATBatch>;
+    'IATBatches'?: Array<IATBatch>;
     /**
      * 
      * @type {FileControl}
@@ -1776,11 +1846,11 @@ export interface FileHeader {
      */
     'fileCreationTime'?: string;
     /**
-     * The File Creation Date is the date when the file was prepared by an ODFI. (Format YYMMDD - Y=Year, M=Month, D=Day)
+     * The File Creation Date is the date when the file was prepared by an ODFI. (Format YYMMDD - Y=Year, M=Month, D=Day). If fileCreationDate and fileCreationTime are both empty, the server sets them to the current date and time.
      * @type {string}
      * @memberof FileHeader
      */
-    'fileCreationDate': string;
+    'fileCreationDate'?: string;
     /**
      * Incremented value for each file for RDFIs.
      * @type {string}
@@ -2341,7 +2411,7 @@ export interface SegmentFile {
      * @type {any}
      * @memberof SegmentFile
      */
-    'file'?: any;
+    'file': any;
     /**
      * 
      * @type {any}
@@ -2567,6 +2637,51 @@ export const ACHFilesApiAxiosParamCreator = function (configuration?: Configurat
             };
         },
         /**
+         * Add an offset record to each Batch of a File. The service stores the balanced File as a new File and returns its ID. The original File does not change. 
+         * @summary Balance File
+         * @param {string} fileID File ID
+         * @param {BalanceFileRequest} balanceFileRequest The offset account to use. &#x60;routingNumber&#x60;, &#x60;accountNumber&#x60; and &#x60;accountType&#x60; are required.
+         * @param {string} [xRequestID] Optional Request ID allows application developer to trace requests through the system\&#39;s logs
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        balanceFile: async (fileID: string, balanceFileRequest: BalanceFileRequest, xRequestID?: string, options: AxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'fileID' is not null or undefined
+            assertParamExists('balanceFile', 'fileID', fileID)
+            // verify required parameter 'balanceFileRequest' is not null or undefined
+            assertParamExists('balanceFile', 'balanceFileRequest', balanceFileRequest)
+            const localVarPath = `/files/{fileID}/balance`
+                .replace(`{${"fileID"}}`, encodeURIComponent(String(fileID)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            if (xRequestID != null) {
+                localVarHeaderParameter['X-Request-ID'] = String(xRequestID);
+            }
+
+
+    
+            localVarHeaderParameter['Content-Type'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            localVarRequestOptions.data = serializeDataIfNeeded(balanceFileRequest, localVarRequestOptions, configuration)
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
          * Assembles the existing File (batches and controls) records, computes sequence numbers and totals. Returns JSON formatted file. 
          * @summary Build File
          * @param {string} fileID File ID
@@ -2626,6 +2741,7 @@ export const ACHFilesApiAxiosParamCreator = function (configuration?: Configurat
          * @param {boolean} [bypassOriginValidation] Optional parameter to configure ImmediateOrigin validation
          * @param {boolean} [customReturnCodes] Optional parameter to configure ImmediateDestination validation
          * @param {boolean} [customTraceNumbers] Optional parameter to configure ImmediateDestination validation
+         * @param {boolean} [preserveBatchNumbers] File.Create leaves each batch\&#39;s BatchNumber as-is instead of assigning 1, 2, 3, ... in write order.
          * @param {boolean} [preserveSpaces] Optional parameter to save all padding spaces
          * @param {boolean} [requireABAOrigin] Optional parameter to configure ImmediateOrigin validation
          * @param {boolean} [skipFileCreationValidation] Optional parameter to skip validation of the FileCreationTime and FileCreationDate fields in a file header
@@ -2637,7 +2753,7 @@ export const ACHFilesApiAxiosParamCreator = function (configuration?: Configurat
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        checkFile: async (fileID: string, skipAll?: boolean, allowEmptyIndividualName?: boolean, allowInvalidAmounts?: boolean, allowInvalidCheckDigit?: boolean, allowMissingFileControl?: boolean, allowMissingFileHeader?: boolean, allowSpecialCharacters?: boolean, allowUnorderedBatchNumbers?: boolean, allowZeroBatches?: boolean, bypassBatchValidation?: boolean, bypassCompanyIdentificationMatch?: boolean, bypassDestination?: boolean, bypassDestinationValidation?: boolean, bypassOrigin?: boolean, bypassOriginValidation?: boolean, customReturnCodes?: boolean, customTraceNumbers?: boolean, preserveSpaces?: boolean, requireABAOrigin?: boolean, skipFileCreationValidation?: boolean, skipBatchHeaderCompanyValidation?: boolean, unequalAddendaCounts?: boolean, unequalServiceClassCode?: boolean, unorderedBatchNumbers?: boolean, xRequestID?: string, options: AxiosRequestConfig = {}): Promise<RequestArgs> => {
+        checkFile: async (fileID: string, skipAll?: boolean, allowEmptyIndividualName?: boolean, allowInvalidAmounts?: boolean, allowInvalidCheckDigit?: boolean, allowMissingFileControl?: boolean, allowMissingFileHeader?: boolean, allowSpecialCharacters?: boolean, allowUnorderedBatchNumbers?: boolean, allowZeroBatches?: boolean, bypassBatchValidation?: boolean, bypassCompanyIdentificationMatch?: boolean, bypassDestination?: boolean, bypassDestinationValidation?: boolean, bypassOrigin?: boolean, bypassOriginValidation?: boolean, customReturnCodes?: boolean, customTraceNumbers?: boolean, preserveBatchNumbers?: boolean, preserveSpaces?: boolean, requireABAOrigin?: boolean, skipFileCreationValidation?: boolean, skipBatchHeaderCompanyValidation?: boolean, unequalAddendaCounts?: boolean, unequalServiceClassCode?: boolean, unorderedBatchNumbers?: boolean, xRequestID?: string, options: AxiosRequestConfig = {}): Promise<RequestArgs> => {
             // verify required parameter 'fileID' is not null or undefined
             assertParamExists('checkFile', 'fileID', fileID)
             const localVarPath = `/files/{fileID}/validate`
@@ -2721,6 +2837,10 @@ export const ACHFilesApiAxiosParamCreator = function (configuration?: Configurat
                 localVarQueryParameter['customTraceNumbers'] = customTraceNumbers;
             }
 
+            if (preserveBatchNumbers !== undefined) {
+                localVarQueryParameter['preserveBatchNumbers'] = preserveBatchNumbers;
+            }
+
             if (preserveSpaces !== undefined) {
                 localVarQueryParameter['preserveSpaces'] = preserveSpaces;
             }
@@ -2787,6 +2907,7 @@ export const ACHFilesApiAxiosParamCreator = function (configuration?: Configurat
          * @param {boolean} [bypassOriginValidation] Optional parameter to configure ImmediateOrigin validation
          * @param {boolean} [customReturnCodes] Optional parameter to configure ImmediateDestination validation
          * @param {boolean} [customTraceNumbers] Optional parameter to configure ImmediateDestination validation
+         * @param {boolean} [preserveBatchNumbers] File.Create leaves each batch\&#39;s BatchNumber as-is instead of assigning 1, 2, 3, ... in write order.
          * @param {boolean} [preserveSpaces] Optional parameter to save all padding spaces
          * @param {boolean} [requireABAOrigin] Optional parameter to configure ImmediateOrigin validation
          * @param {boolean} [skipBatchHeaderCompanyValidation] Optional parameter to bypass validation of Company fields in a BatchHeader
@@ -2797,7 +2918,7 @@ export const ACHFilesApiAxiosParamCreator = function (configuration?: Configurat
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        createFile: async (fileID: string, body: string, xRequestID?: string, skipAll?: boolean, allowEmptyIndividualName?: boolean, allowInvalidAmounts?: boolean, allowInvalidCheckDigit?: boolean, allowMissingFileControl?: boolean, allowMissingFileHeader?: boolean, allowSpecialCharacters?: boolean, allowUnorderedBatchNumbers?: boolean, allowZeroBatches?: boolean, bypassBatchValidation?: boolean, bypassCompanyIdentificationMatch?: boolean, bypassDestination?: boolean, bypassDestinationValidation?: boolean, bypassOrigin?: boolean, bypassOriginValidation?: boolean, customReturnCodes?: boolean, customTraceNumbers?: boolean, preserveSpaces?: boolean, requireABAOrigin?: boolean, skipBatchHeaderCompanyValidation?: boolean, skipFileCreationValidation?: boolean, unequalAddendaCounts?: boolean, unequalServiceClassCode?: boolean, unorderedBatchNumbers?: boolean, options: AxiosRequestConfig = {}): Promise<RequestArgs> => {
+        createFile: async (fileID: string, body: string, xRequestID?: string, skipAll?: boolean, allowEmptyIndividualName?: boolean, allowInvalidAmounts?: boolean, allowInvalidCheckDigit?: boolean, allowMissingFileControl?: boolean, allowMissingFileHeader?: boolean, allowSpecialCharacters?: boolean, allowUnorderedBatchNumbers?: boolean, allowZeroBatches?: boolean, bypassBatchValidation?: boolean, bypassCompanyIdentificationMatch?: boolean, bypassDestination?: boolean, bypassDestinationValidation?: boolean, bypassOrigin?: boolean, bypassOriginValidation?: boolean, customReturnCodes?: boolean, customTraceNumbers?: boolean, preserveBatchNumbers?: boolean, preserveSpaces?: boolean, requireABAOrigin?: boolean, skipBatchHeaderCompanyValidation?: boolean, skipFileCreationValidation?: boolean, unequalAddendaCounts?: boolean, unequalServiceClassCode?: boolean, unorderedBatchNumbers?: boolean, options: AxiosRequestConfig = {}): Promise<RequestArgs> => {
             // verify required parameter 'fileID' is not null or undefined
             assertParamExists('createFile', 'fileID', fileID)
             // verify required parameter 'body' is not null or undefined
@@ -2883,6 +3004,176 @@ export const ACHFilesApiAxiosParamCreator = function (configuration?: Configurat
                 localVarQueryParameter['customTraceNumbers'] = customTraceNumbers;
             }
 
+            if (preserveBatchNumbers !== undefined) {
+                localVarQueryParameter['preserveBatchNumbers'] = preserveBatchNumbers;
+            }
+
+            if (preserveSpaces !== undefined) {
+                localVarQueryParameter['preserveSpaces'] = preserveSpaces;
+            }
+
+            if (requireABAOrigin !== undefined) {
+                localVarQueryParameter['requireABAOrigin'] = requireABAOrigin;
+            }
+
+            if (skipBatchHeaderCompanyValidation !== undefined) {
+                localVarQueryParameter['skipBatchHeaderCompanyValidation'] = skipBatchHeaderCompanyValidation;
+            }
+
+            if (skipFileCreationValidation !== undefined) {
+                localVarQueryParameter['skipFileCreationValidation'] = skipFileCreationValidation;
+            }
+
+            if (unequalAddendaCounts !== undefined) {
+                localVarQueryParameter['unequalAddendaCounts'] = unequalAddendaCounts;
+            }
+
+            if (unequalServiceClassCode !== undefined) {
+                localVarQueryParameter['unequalServiceClassCode'] = unequalServiceClassCode;
+            }
+
+            if (unorderedBatchNumbers !== undefined) {
+                localVarQueryParameter['unorderedBatchNumbers'] = unorderedBatchNumbers;
+            }
+
+            if (xRequestID != null) {
+                localVarHeaderParameter['X-Request-ID'] = String(xRequestID);
+            }
+
+
+    
+            localVarHeaderParameter['Content-Type'] = 'text/plain';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            localVarRequestOptions.data = serializeDataIfNeeded(body, localVarRequestOptions, configuration)
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * Create a new File object from either the plaintext or JSON representation. The service picks a random File ID, unless the JSON body has an `id`. This endpoint is the same as POST /files/{fileID} with a fileID of `create`. The service stores a File that fails validation, and the 400 response has the File ID so the File can be fixed with other calls. If a File with the same ID exists, the service does not store the new File and the 400 response has the `error` `already exists`. The ID in that response is the ID of the File that exists. 
+         * @summary Create File
+         * @param {string} body Content of the ACH file (in json or raw text)
+         * @param {string} [xRequestID] Optional Request ID allows application developer to trace requests through the system\&#39;s logs
+         * @param {boolean} [skipAll] Optional parameter to disable all validation checks for a File
+         * @param {boolean} [allowEmptyIndividualName] Optional paramater to skip verifying IndividualName fields are populated for SEC codes that require the field to be non-blank (and non-zero)
+         * @param {boolean} [allowInvalidAmounts] Optional parameter to save all padding spaces
+         * @param {boolean} [allowInvalidCheckDigit] Allow the CheckDigit field in EntryDetail to differ from the expected calculation
+         * @param {boolean} [allowMissingFileControl] Optional parameter to configure ImmediateDestination validation
+         * @param {boolean} [allowMissingFileHeader] Optional parameter to configure ImmediateDestination validation
+         * @param {boolean} [allowSpecialCharacters] Optional parameter to permit a wider range of UTF-8 characters in alphanumeric fields
+         * @param {boolean} [allowUnorderedBatchNumbers] Allow a file to be read with unordered batch numbers.
+         * @param {boolean} [allowZeroBatches] Optional parameter to configure ImmediateDestination validation
+         * @param {boolean} [bypassBatchValidation] Optional parameter to skip validation for batches in a file and only validate file header and control info
+         * @param {boolean} [bypassCompanyIdentificationMatch] Optional parameter to configure ImmediateDestination validation
+         * @param {boolean} [bypassDestination] Optional parameter to configure ImmediateDestination validation
+         * @param {boolean} [bypassDestinationValidation] Optional parameter to configure ImmediateDestination validation
+         * @param {boolean} [bypassOrigin] Optional parameter to configure ImmediateOrigin validation
+         * @param {boolean} [bypassOriginValidation] Optional parameter to configure ImmediateOrigin validation
+         * @param {boolean} [customReturnCodes] Optional parameter to configure ImmediateDestination validation
+         * @param {boolean} [customTraceNumbers] Optional parameter to configure ImmediateDestination validation
+         * @param {boolean} [preserveBatchNumbers] File.Create leaves each batch\&#39;s BatchNumber as-is instead of assigning 1, 2, 3, ... in write order.
+         * @param {boolean} [preserveSpaces] Optional parameter to save all padding spaces
+         * @param {boolean} [requireABAOrigin] Optional parameter to configure ImmediateOrigin validation
+         * @param {boolean} [skipBatchHeaderCompanyValidation] Optional parameter to bypass validation of Company fields in a BatchHeader
+         * @param {boolean} [skipFileCreationValidation] Optional parameter to skip validation of the FileCreationTime and FileCreationDate fields in a file header
+         * @param {boolean} [unequalAddendaCounts] Optional parameter to configure UnequalAddendaCounts validation
+         * @param {boolean} [unequalServiceClassCode] Optional parameter to configure ImmediateDestination validation
+         * @param {boolean} [unorderedBatchNumbers] Allow a file to be read with unordered batch numbers.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        createFileWithGeneratedID: async (body: string, xRequestID?: string, skipAll?: boolean, allowEmptyIndividualName?: boolean, allowInvalidAmounts?: boolean, allowInvalidCheckDigit?: boolean, allowMissingFileControl?: boolean, allowMissingFileHeader?: boolean, allowSpecialCharacters?: boolean, allowUnorderedBatchNumbers?: boolean, allowZeroBatches?: boolean, bypassBatchValidation?: boolean, bypassCompanyIdentificationMatch?: boolean, bypassDestination?: boolean, bypassDestinationValidation?: boolean, bypassOrigin?: boolean, bypassOriginValidation?: boolean, customReturnCodes?: boolean, customTraceNumbers?: boolean, preserveBatchNumbers?: boolean, preserveSpaces?: boolean, requireABAOrigin?: boolean, skipBatchHeaderCompanyValidation?: boolean, skipFileCreationValidation?: boolean, unequalAddendaCounts?: boolean, unequalServiceClassCode?: boolean, unorderedBatchNumbers?: boolean, options: AxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'body' is not null or undefined
+            assertParamExists('createFileWithGeneratedID', 'body', body)
+            const localVarPath = `/files/create`;
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            if (skipAll !== undefined) {
+                localVarQueryParameter['skipAll'] = skipAll;
+            }
+
+            if (allowEmptyIndividualName !== undefined) {
+                localVarQueryParameter['allowEmptyIndividualName'] = allowEmptyIndividualName;
+            }
+
+            if (allowInvalidAmounts !== undefined) {
+                localVarQueryParameter['allowInvalidAmounts'] = allowInvalidAmounts;
+            }
+
+            if (allowInvalidCheckDigit !== undefined) {
+                localVarQueryParameter['allowInvalidCheckDigit'] = allowInvalidCheckDigit;
+            }
+
+            if (allowMissingFileControl !== undefined) {
+                localVarQueryParameter['allowMissingFileControl'] = allowMissingFileControl;
+            }
+
+            if (allowMissingFileHeader !== undefined) {
+                localVarQueryParameter['allowMissingFileHeader'] = allowMissingFileHeader;
+            }
+
+            if (allowSpecialCharacters !== undefined) {
+                localVarQueryParameter['allowSpecialCharacters'] = allowSpecialCharacters;
+            }
+
+            if (allowUnorderedBatchNumbers !== undefined) {
+                localVarQueryParameter['allowUnorderedBatchNumbers'] = allowUnorderedBatchNumbers;
+            }
+
+            if (allowZeroBatches !== undefined) {
+                localVarQueryParameter['allowZeroBatches'] = allowZeroBatches;
+            }
+
+            if (bypassBatchValidation !== undefined) {
+                localVarQueryParameter['bypassBatchValidation'] = bypassBatchValidation;
+            }
+
+            if (bypassCompanyIdentificationMatch !== undefined) {
+                localVarQueryParameter['bypassCompanyIdentificationMatch'] = bypassCompanyIdentificationMatch;
+            }
+
+            if (bypassDestination !== undefined) {
+                localVarQueryParameter['bypassDestination'] = bypassDestination;
+            }
+
+            if (bypassDestinationValidation !== undefined) {
+                localVarQueryParameter['bypassDestinationValidation'] = bypassDestinationValidation;
+            }
+
+            if (bypassOrigin !== undefined) {
+                localVarQueryParameter['bypassOrigin'] = bypassOrigin;
+            }
+
+            if (bypassOriginValidation !== undefined) {
+                localVarQueryParameter['bypassOriginValidation'] = bypassOriginValidation;
+            }
+
+            if (customReturnCodes !== undefined) {
+                localVarQueryParameter['customReturnCodes'] = customReturnCodes;
+            }
+
+            if (customTraceNumbers !== undefined) {
+                localVarQueryParameter['customTraceNumbers'] = customTraceNumbers;
+            }
+
+            if (preserveBatchNumbers !== undefined) {
+                localVarQueryParameter['preserveBatchNumbers'] = preserveBatchNumbers;
+            }
+
             if (preserveSpaces !== undefined) {
                 localVarQueryParameter['preserveSpaces'] = preserveSpaces;
             }
@@ -2952,6 +3243,7 @@ export const ACHFilesApiAxiosParamCreator = function (configuration?: Configurat
          * @param {boolean} [bypassOriginValidation] Optional parameter to configure ImmediateOrigin validation
          * @param {boolean} [customReturnCodes] Optional parameter to configure ImmediateDestination validation
          * @param {boolean} [customTraceNumbers] Optional parameter to configure ImmediateDestination validation
+         * @param {boolean} [preserveBatchNumbers] File.Create leaves each batch\&#39;s BatchNumber as-is instead of assigning 1, 2, 3, ... in write order.
          * @param {boolean} [preserveSpaces] Optional parameter to save all padding spaces
          * @param {boolean} [requireABAOrigin] Optional parameter to configure ImmediateOrigin validation
          * @param {boolean} [skipBatchHeaderCompanyValidation] Optional parameter to bypass validation of Company fields in a BatchHeader
@@ -2962,7 +3254,7 @@ export const ACHFilesApiAxiosParamCreator = function (configuration?: Configurat
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        createNewFile: async (fileID: string, body: string, xRequestID?: string, skipAll?: boolean, allowEmptyIndividualName?: boolean, allowInvalidAmounts?: boolean, allowInvalidCheckDigit?: boolean, allowMissingFileControl?: boolean, allowMissingFileHeader?: boolean, allowSpecialCharacters?: boolean, allowUnorderedBatchNumbers?: boolean, allowZeroBatches?: boolean, bypassBatchValidation?: boolean, bypassCompanyIdentificationMatch?: boolean, bypassDestination?: boolean, bypassDestinationValidation?: boolean, bypassOrigin?: boolean, bypassOriginValidation?: boolean, customReturnCodes?: boolean, customTraceNumbers?: boolean, preserveSpaces?: boolean, requireABAOrigin?: boolean, skipBatchHeaderCompanyValidation?: boolean, skipFileCreationValidation?: boolean, unequalAddendaCounts?: boolean, unequalServiceClassCode?: boolean, unorderedBatchNumbers?: boolean, options: AxiosRequestConfig = {}): Promise<RequestArgs> => {
+        createNewFile: async (fileID: string, body: string, xRequestID?: string, skipAll?: boolean, allowEmptyIndividualName?: boolean, allowInvalidAmounts?: boolean, allowInvalidCheckDigit?: boolean, allowMissingFileControl?: boolean, allowMissingFileHeader?: boolean, allowSpecialCharacters?: boolean, allowUnorderedBatchNumbers?: boolean, allowZeroBatches?: boolean, bypassBatchValidation?: boolean, bypassCompanyIdentificationMatch?: boolean, bypassDestination?: boolean, bypassDestinationValidation?: boolean, bypassOrigin?: boolean, bypassOriginValidation?: boolean, customReturnCodes?: boolean, customTraceNumbers?: boolean, preserveBatchNumbers?: boolean, preserveSpaces?: boolean, requireABAOrigin?: boolean, skipBatchHeaderCompanyValidation?: boolean, skipFileCreationValidation?: boolean, unequalAddendaCounts?: boolean, unequalServiceClassCode?: boolean, unorderedBatchNumbers?: boolean, options: AxiosRequestConfig = {}): Promise<RequestArgs> => {
             // verify required parameter 'fileID' is not null or undefined
             assertParamExists('createNewFile', 'fileID', fileID)
             // verify required parameter 'body' is not null or undefined
@@ -3046,6 +3338,10 @@ export const ACHFilesApiAxiosParamCreator = function (configuration?: Configurat
 
             if (customTraceNumbers !== undefined) {
                 localVarQueryParameter['customTraceNumbers'] = customTraceNumbers;
+            }
+
+            if (preserveBatchNumbers !== undefined) {
+                localVarQueryParameter['preserveBatchNumbers'] = preserveBatchNumbers;
             }
 
             if (preserveSpaces !== undefined) {
@@ -3532,12 +3828,14 @@ export const ACHFilesApiAxiosParamCreator = function (configuration?: Configurat
         /**
          * Split one File into two. One with only debits and one with only credits.
          * @summary Segment File
+         * @param {string} body ACH file in Nacha format, or a JSON object with the ACH file in the &#x60;file&#x60; field and optional &#x60;opts&#x60; and &#x60;validateOpts&#x60; fields. The request needs a file. A missing or empty body, or a JSON object without a &#x60;file&#x60; field, returns a 400 response. 
          * @param {string} [xRequestID] Optional Request ID allows application developer to trace requests through the system\&#39;s logs
-         * @param {string} [body] ACH file (in Nacha or JSON formatting) along with optional segment configuration
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        segmentFile: async (xRequestID?: string, body?: string, options: AxiosRequestConfig = {}): Promise<RequestArgs> => {
+        segmentFile: async (body: string, xRequestID?: string, options: AxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'body' is not null or undefined
+            assertParamExists('segmentFile', 'body', body)
             const localVarPath = `/segment`;
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
@@ -3632,6 +3930,7 @@ export const ACHFilesApiAxiosParamCreator = function (configuration?: Configurat
          * @param {boolean} [bypassOriginValidation] Optional parameter to configure ImmediateOrigin validation
          * @param {boolean} [customReturnCodes] Optional parameter to configure ImmediateDestination validation
          * @param {boolean} [customTraceNumbers] Optional parameter to configure ImmediateDestination validation
+         * @param {boolean} [preserveBatchNumbers] File.Create leaves each batch\&#39;s BatchNumber as-is instead of assigning 1, 2, 3, ... in write order.
          * @param {boolean} [preserveSpaces] Optional parameter to save all padding spaces
          * @param {boolean} [requireABAOrigin] Optional parameter to configure ImmediateOrigin validation
          * @param {boolean} [skipFileCreationValidation] Optional parameter to skip validation of the FileCreationTime and FileCreationDate fields in a file header
@@ -3644,7 +3943,7 @@ export const ACHFilesApiAxiosParamCreator = function (configuration?: Configurat
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        validateFile: async (fileID: string, skipAll?: boolean, allowEmptyIndividualName?: boolean, allowInvalidAmounts?: boolean, allowInvalidCheckDigit?: boolean, allowMissingFileControl?: boolean, allowMissingFileHeader?: boolean, allowSpecialCharacters?: boolean, allowUnorderedBatchNumbers?: boolean, allowZeroBatches?: boolean, bypassBatchValidation?: boolean, bypassCompanyIdentificationMatch?: boolean, bypassDestination?: boolean, bypassDestinationValidation?: boolean, bypassOrigin?: boolean, bypassOriginValidation?: boolean, customReturnCodes?: boolean, customTraceNumbers?: boolean, preserveSpaces?: boolean, requireABAOrigin?: boolean, skipFileCreationValidation?: boolean, skipBatchHeaderCompanyValidation?: boolean, unequalAddendaCounts?: boolean, unequalServiceClassCode?: boolean, unorderedBatchNumbers?: boolean, xRequestID?: string, validateOpts?: ValidateOpts, options: AxiosRequestConfig = {}): Promise<RequestArgs> => {
+        validateFile: async (fileID: string, skipAll?: boolean, allowEmptyIndividualName?: boolean, allowInvalidAmounts?: boolean, allowInvalidCheckDigit?: boolean, allowMissingFileControl?: boolean, allowMissingFileHeader?: boolean, allowSpecialCharacters?: boolean, allowUnorderedBatchNumbers?: boolean, allowZeroBatches?: boolean, bypassBatchValidation?: boolean, bypassCompanyIdentificationMatch?: boolean, bypassDestination?: boolean, bypassDestinationValidation?: boolean, bypassOrigin?: boolean, bypassOriginValidation?: boolean, customReturnCodes?: boolean, customTraceNumbers?: boolean, preserveBatchNumbers?: boolean, preserveSpaces?: boolean, requireABAOrigin?: boolean, skipFileCreationValidation?: boolean, skipBatchHeaderCompanyValidation?: boolean, unequalAddendaCounts?: boolean, unequalServiceClassCode?: boolean, unorderedBatchNumbers?: boolean, xRequestID?: string, validateOpts?: ValidateOpts, options: AxiosRequestConfig = {}): Promise<RequestArgs> => {
             // verify required parameter 'fileID' is not null or undefined
             assertParamExists('validateFile', 'fileID', fileID)
             const localVarPath = `/files/{fileID}/validate`
@@ -3728,6 +4027,10 @@ export const ACHFilesApiAxiosParamCreator = function (configuration?: Configurat
                 localVarQueryParameter['customTraceNumbers'] = customTraceNumbers;
             }
 
+            if (preserveBatchNumbers !== undefined) {
+                localVarQueryParameter['preserveBatchNumbers'] = preserveBatchNumbers;
+            }
+
             if (preserveSpaces !== undefined) {
                 localVarQueryParameter['preserveSpaces'] = preserveSpaces;
             }
@@ -3798,6 +4101,19 @@ export const ACHFilesApiFp = function(configuration?: Configuration) {
             return createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration);
         },
         /**
+         * Add an offset record to each Batch of a File. The service stores the balanced File as a new File and returns its ID. The original File does not change. 
+         * @summary Balance File
+         * @param {string} fileID File ID
+         * @param {BalanceFileRequest} balanceFileRequest The offset account to use. &#x60;routingNumber&#x60;, &#x60;accountNumber&#x60; and &#x60;accountType&#x60; are required.
+         * @param {string} [xRequestID] Optional Request ID allows application developer to trace requests through the system\&#39;s logs
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async balanceFile(fileID: string, balanceFileRequest: BalanceFileRequest, xRequestID?: string, options?: AxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<BalanceFileResponse>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.balanceFile(fileID, balanceFileRequest, xRequestID, options);
+            return createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration);
+        },
+        /**
          * Assembles the existing File (batches and controls) records, computes sequence numbers and totals. Returns JSON formatted file. 
          * @summary Build File
          * @param {string} fileID File ID
@@ -3830,6 +4146,7 @@ export const ACHFilesApiFp = function(configuration?: Configuration) {
          * @param {boolean} [bypassOriginValidation] Optional parameter to configure ImmediateOrigin validation
          * @param {boolean} [customReturnCodes] Optional parameter to configure ImmediateDestination validation
          * @param {boolean} [customTraceNumbers] Optional parameter to configure ImmediateDestination validation
+         * @param {boolean} [preserveBatchNumbers] File.Create leaves each batch\&#39;s BatchNumber as-is instead of assigning 1, 2, 3, ... in write order.
          * @param {boolean} [preserveSpaces] Optional parameter to save all padding spaces
          * @param {boolean} [requireABAOrigin] Optional parameter to configure ImmediateOrigin validation
          * @param {boolean} [skipFileCreationValidation] Optional parameter to skip validation of the FileCreationTime and FileCreationDate fields in a file header
@@ -3841,8 +4158,8 @@ export const ACHFilesApiFp = function(configuration?: Configuration) {
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async checkFile(fileID: string, skipAll?: boolean, allowEmptyIndividualName?: boolean, allowInvalidAmounts?: boolean, allowInvalidCheckDigit?: boolean, allowMissingFileControl?: boolean, allowMissingFileHeader?: boolean, allowSpecialCharacters?: boolean, allowUnorderedBatchNumbers?: boolean, allowZeroBatches?: boolean, bypassBatchValidation?: boolean, bypassCompanyIdentificationMatch?: boolean, bypassDestination?: boolean, bypassDestinationValidation?: boolean, bypassOrigin?: boolean, bypassOriginValidation?: boolean, customReturnCodes?: boolean, customTraceNumbers?: boolean, preserveSpaces?: boolean, requireABAOrigin?: boolean, skipFileCreationValidation?: boolean, skipBatchHeaderCompanyValidation?: boolean, unequalAddendaCounts?: boolean, unequalServiceClassCode?: boolean, unorderedBatchNumbers?: boolean, xRequestID?: string, options?: AxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<ValidateFileResponse>> {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.checkFile(fileID, skipAll, allowEmptyIndividualName, allowInvalidAmounts, allowInvalidCheckDigit, allowMissingFileControl, allowMissingFileHeader, allowSpecialCharacters, allowUnorderedBatchNumbers, allowZeroBatches, bypassBatchValidation, bypassCompanyIdentificationMatch, bypassDestination, bypassDestinationValidation, bypassOrigin, bypassOriginValidation, customReturnCodes, customTraceNumbers, preserveSpaces, requireABAOrigin, skipFileCreationValidation, skipBatchHeaderCompanyValidation, unequalAddendaCounts, unequalServiceClassCode, unorderedBatchNumbers, xRequestID, options);
+        async checkFile(fileID: string, skipAll?: boolean, allowEmptyIndividualName?: boolean, allowInvalidAmounts?: boolean, allowInvalidCheckDigit?: boolean, allowMissingFileControl?: boolean, allowMissingFileHeader?: boolean, allowSpecialCharacters?: boolean, allowUnorderedBatchNumbers?: boolean, allowZeroBatches?: boolean, bypassBatchValidation?: boolean, bypassCompanyIdentificationMatch?: boolean, bypassDestination?: boolean, bypassDestinationValidation?: boolean, bypassOrigin?: boolean, bypassOriginValidation?: boolean, customReturnCodes?: boolean, customTraceNumbers?: boolean, preserveBatchNumbers?: boolean, preserveSpaces?: boolean, requireABAOrigin?: boolean, skipFileCreationValidation?: boolean, skipBatchHeaderCompanyValidation?: boolean, unequalAddendaCounts?: boolean, unequalServiceClassCode?: boolean, unorderedBatchNumbers?: boolean, xRequestID?: string, options?: AxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<ValidateFileResponse>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.checkFile(fileID, skipAll, allowEmptyIndividualName, allowInvalidAmounts, allowInvalidCheckDigit, allowMissingFileControl, allowMissingFileHeader, allowSpecialCharacters, allowUnorderedBatchNumbers, allowZeroBatches, bypassBatchValidation, bypassCompanyIdentificationMatch, bypassDestination, bypassDestinationValidation, bypassOrigin, bypassOriginValidation, customReturnCodes, customTraceNumbers, preserveBatchNumbers, preserveSpaces, requireABAOrigin, skipFileCreationValidation, skipBatchHeaderCompanyValidation, unequalAddendaCounts, unequalServiceClassCode, unorderedBatchNumbers, xRequestID, options);
             return createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration);
         },
         /**
@@ -3868,6 +4185,7 @@ export const ACHFilesApiFp = function(configuration?: Configuration) {
          * @param {boolean} [bypassOriginValidation] Optional parameter to configure ImmediateOrigin validation
          * @param {boolean} [customReturnCodes] Optional parameter to configure ImmediateDestination validation
          * @param {boolean} [customTraceNumbers] Optional parameter to configure ImmediateDestination validation
+         * @param {boolean} [preserveBatchNumbers] File.Create leaves each batch\&#39;s BatchNumber as-is instead of assigning 1, 2, 3, ... in write order.
          * @param {boolean} [preserveSpaces] Optional parameter to save all padding spaces
          * @param {boolean} [requireABAOrigin] Optional parameter to configure ImmediateOrigin validation
          * @param {boolean} [skipBatchHeaderCompanyValidation] Optional parameter to bypass validation of Company fields in a BatchHeader
@@ -3878,8 +4196,45 @@ export const ACHFilesApiFp = function(configuration?: Configuration) {
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async createFile(fileID: string, body: string, xRequestID?: string, skipAll?: boolean, allowEmptyIndividualName?: boolean, allowInvalidAmounts?: boolean, allowInvalidCheckDigit?: boolean, allowMissingFileControl?: boolean, allowMissingFileHeader?: boolean, allowSpecialCharacters?: boolean, allowUnorderedBatchNumbers?: boolean, allowZeroBatches?: boolean, bypassBatchValidation?: boolean, bypassCompanyIdentificationMatch?: boolean, bypassDestination?: boolean, bypassDestinationValidation?: boolean, bypassOrigin?: boolean, bypassOriginValidation?: boolean, customReturnCodes?: boolean, customTraceNumbers?: boolean, preserveSpaces?: boolean, requireABAOrigin?: boolean, skipBatchHeaderCompanyValidation?: boolean, skipFileCreationValidation?: boolean, unequalAddendaCounts?: boolean, unequalServiceClassCode?: boolean, unorderedBatchNumbers?: boolean, options?: AxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<CreateFileResponse>> {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.createFile(fileID, body, xRequestID, skipAll, allowEmptyIndividualName, allowInvalidAmounts, allowInvalidCheckDigit, allowMissingFileControl, allowMissingFileHeader, allowSpecialCharacters, allowUnorderedBatchNumbers, allowZeroBatches, bypassBatchValidation, bypassCompanyIdentificationMatch, bypassDestination, bypassDestinationValidation, bypassOrigin, bypassOriginValidation, customReturnCodes, customTraceNumbers, preserveSpaces, requireABAOrigin, skipBatchHeaderCompanyValidation, skipFileCreationValidation, unequalAddendaCounts, unequalServiceClassCode, unorderedBatchNumbers, options);
+        async createFile(fileID: string, body: string, xRequestID?: string, skipAll?: boolean, allowEmptyIndividualName?: boolean, allowInvalidAmounts?: boolean, allowInvalidCheckDigit?: boolean, allowMissingFileControl?: boolean, allowMissingFileHeader?: boolean, allowSpecialCharacters?: boolean, allowUnorderedBatchNumbers?: boolean, allowZeroBatches?: boolean, bypassBatchValidation?: boolean, bypassCompanyIdentificationMatch?: boolean, bypassDestination?: boolean, bypassDestinationValidation?: boolean, bypassOrigin?: boolean, bypassOriginValidation?: boolean, customReturnCodes?: boolean, customTraceNumbers?: boolean, preserveBatchNumbers?: boolean, preserveSpaces?: boolean, requireABAOrigin?: boolean, skipBatchHeaderCompanyValidation?: boolean, skipFileCreationValidation?: boolean, unequalAddendaCounts?: boolean, unequalServiceClassCode?: boolean, unorderedBatchNumbers?: boolean, options?: AxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<CreateFileResponse>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.createFile(fileID, body, xRequestID, skipAll, allowEmptyIndividualName, allowInvalidAmounts, allowInvalidCheckDigit, allowMissingFileControl, allowMissingFileHeader, allowSpecialCharacters, allowUnorderedBatchNumbers, allowZeroBatches, bypassBatchValidation, bypassCompanyIdentificationMatch, bypassDestination, bypassDestinationValidation, bypassOrigin, bypassOriginValidation, customReturnCodes, customTraceNumbers, preserveBatchNumbers, preserveSpaces, requireABAOrigin, skipBatchHeaderCompanyValidation, skipFileCreationValidation, unequalAddendaCounts, unequalServiceClassCode, unorderedBatchNumbers, options);
+            return createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration);
+        },
+        /**
+         * Create a new File object from either the plaintext or JSON representation. The service picks a random File ID, unless the JSON body has an `id`. This endpoint is the same as POST /files/{fileID} with a fileID of `create`. The service stores a File that fails validation, and the 400 response has the File ID so the File can be fixed with other calls. If a File with the same ID exists, the service does not store the new File and the 400 response has the `error` `already exists`. The ID in that response is the ID of the File that exists. 
+         * @summary Create File
+         * @param {string} body Content of the ACH file (in json or raw text)
+         * @param {string} [xRequestID] Optional Request ID allows application developer to trace requests through the system\&#39;s logs
+         * @param {boolean} [skipAll] Optional parameter to disable all validation checks for a File
+         * @param {boolean} [allowEmptyIndividualName] Optional paramater to skip verifying IndividualName fields are populated for SEC codes that require the field to be non-blank (and non-zero)
+         * @param {boolean} [allowInvalidAmounts] Optional parameter to save all padding spaces
+         * @param {boolean} [allowInvalidCheckDigit] Allow the CheckDigit field in EntryDetail to differ from the expected calculation
+         * @param {boolean} [allowMissingFileControl] Optional parameter to configure ImmediateDestination validation
+         * @param {boolean} [allowMissingFileHeader] Optional parameter to configure ImmediateDestination validation
+         * @param {boolean} [allowSpecialCharacters] Optional parameter to permit a wider range of UTF-8 characters in alphanumeric fields
+         * @param {boolean} [allowUnorderedBatchNumbers] Allow a file to be read with unordered batch numbers.
+         * @param {boolean} [allowZeroBatches] Optional parameter to configure ImmediateDestination validation
+         * @param {boolean} [bypassBatchValidation] Optional parameter to skip validation for batches in a file and only validate file header and control info
+         * @param {boolean} [bypassCompanyIdentificationMatch] Optional parameter to configure ImmediateDestination validation
+         * @param {boolean} [bypassDestination] Optional parameter to configure ImmediateDestination validation
+         * @param {boolean} [bypassDestinationValidation] Optional parameter to configure ImmediateDestination validation
+         * @param {boolean} [bypassOrigin] Optional parameter to configure ImmediateOrigin validation
+         * @param {boolean} [bypassOriginValidation] Optional parameter to configure ImmediateOrigin validation
+         * @param {boolean} [customReturnCodes] Optional parameter to configure ImmediateDestination validation
+         * @param {boolean} [customTraceNumbers] Optional parameter to configure ImmediateDestination validation
+         * @param {boolean} [preserveBatchNumbers] File.Create leaves each batch\&#39;s BatchNumber as-is instead of assigning 1, 2, 3, ... in write order.
+         * @param {boolean} [preserveSpaces] Optional parameter to save all padding spaces
+         * @param {boolean} [requireABAOrigin] Optional parameter to configure ImmediateOrigin validation
+         * @param {boolean} [skipBatchHeaderCompanyValidation] Optional parameter to bypass validation of Company fields in a BatchHeader
+         * @param {boolean} [skipFileCreationValidation] Optional parameter to skip validation of the FileCreationTime and FileCreationDate fields in a file header
+         * @param {boolean} [unequalAddendaCounts] Optional parameter to configure UnequalAddendaCounts validation
+         * @param {boolean} [unequalServiceClassCode] Optional parameter to configure ImmediateDestination validation
+         * @param {boolean} [unorderedBatchNumbers] Allow a file to be read with unordered batch numbers.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async createFileWithGeneratedID(body: string, xRequestID?: string, skipAll?: boolean, allowEmptyIndividualName?: boolean, allowInvalidAmounts?: boolean, allowInvalidCheckDigit?: boolean, allowMissingFileControl?: boolean, allowMissingFileHeader?: boolean, allowSpecialCharacters?: boolean, allowUnorderedBatchNumbers?: boolean, allowZeroBatches?: boolean, bypassBatchValidation?: boolean, bypassCompanyIdentificationMatch?: boolean, bypassDestination?: boolean, bypassDestinationValidation?: boolean, bypassOrigin?: boolean, bypassOriginValidation?: boolean, customReturnCodes?: boolean, customTraceNumbers?: boolean, preserveBatchNumbers?: boolean, preserveSpaces?: boolean, requireABAOrigin?: boolean, skipBatchHeaderCompanyValidation?: boolean, skipFileCreationValidation?: boolean, unequalAddendaCounts?: boolean, unequalServiceClassCode?: boolean, unorderedBatchNumbers?: boolean, options?: AxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<CreateFileResponse>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.createFileWithGeneratedID(body, xRequestID, skipAll, allowEmptyIndividualName, allowInvalidAmounts, allowInvalidCheckDigit, allowMissingFileControl, allowMissingFileHeader, allowSpecialCharacters, allowUnorderedBatchNumbers, allowZeroBatches, bypassBatchValidation, bypassCompanyIdentificationMatch, bypassDestination, bypassDestinationValidation, bypassOrigin, bypassOriginValidation, customReturnCodes, customTraceNumbers, preserveBatchNumbers, preserveSpaces, requireABAOrigin, skipBatchHeaderCompanyValidation, skipFileCreationValidation, unequalAddendaCounts, unequalServiceClassCode, unorderedBatchNumbers, options);
             return createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration);
         },
         /**
@@ -3905,6 +4260,7 @@ export const ACHFilesApiFp = function(configuration?: Configuration) {
          * @param {boolean} [bypassOriginValidation] Optional parameter to configure ImmediateOrigin validation
          * @param {boolean} [customReturnCodes] Optional parameter to configure ImmediateDestination validation
          * @param {boolean} [customTraceNumbers] Optional parameter to configure ImmediateDestination validation
+         * @param {boolean} [preserveBatchNumbers] File.Create leaves each batch\&#39;s BatchNumber as-is instead of assigning 1, 2, 3, ... in write order.
          * @param {boolean} [preserveSpaces] Optional parameter to save all padding spaces
          * @param {boolean} [requireABAOrigin] Optional parameter to configure ImmediateOrigin validation
          * @param {boolean} [skipBatchHeaderCompanyValidation] Optional parameter to bypass validation of Company fields in a BatchHeader
@@ -3915,8 +4271,8 @@ export const ACHFilesApiFp = function(configuration?: Configuration) {
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async createNewFile(fileID: string, body: string, xRequestID?: string, skipAll?: boolean, allowEmptyIndividualName?: boolean, allowInvalidAmounts?: boolean, allowInvalidCheckDigit?: boolean, allowMissingFileControl?: boolean, allowMissingFileHeader?: boolean, allowSpecialCharacters?: boolean, allowUnorderedBatchNumbers?: boolean, allowZeroBatches?: boolean, bypassBatchValidation?: boolean, bypassCompanyIdentificationMatch?: boolean, bypassDestination?: boolean, bypassDestinationValidation?: boolean, bypassOrigin?: boolean, bypassOriginValidation?: boolean, customReturnCodes?: boolean, customTraceNumbers?: boolean, preserveSpaces?: boolean, requireABAOrigin?: boolean, skipBatchHeaderCompanyValidation?: boolean, skipFileCreationValidation?: boolean, unequalAddendaCounts?: boolean, unequalServiceClassCode?: boolean, unorderedBatchNumbers?: boolean, options?: AxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<CreateFileResponse>> {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.createNewFile(fileID, body, xRequestID, skipAll, allowEmptyIndividualName, allowInvalidAmounts, allowInvalidCheckDigit, allowMissingFileControl, allowMissingFileHeader, allowSpecialCharacters, allowUnorderedBatchNumbers, allowZeroBatches, bypassBatchValidation, bypassCompanyIdentificationMatch, bypassDestination, bypassDestinationValidation, bypassOrigin, bypassOriginValidation, customReturnCodes, customTraceNumbers, preserveSpaces, requireABAOrigin, skipBatchHeaderCompanyValidation, skipFileCreationValidation, unequalAddendaCounts, unequalServiceClassCode, unorderedBatchNumbers, options);
+        async createNewFile(fileID: string, body: string, xRequestID?: string, skipAll?: boolean, allowEmptyIndividualName?: boolean, allowInvalidAmounts?: boolean, allowInvalidCheckDigit?: boolean, allowMissingFileControl?: boolean, allowMissingFileHeader?: boolean, allowSpecialCharacters?: boolean, allowUnorderedBatchNumbers?: boolean, allowZeroBatches?: boolean, bypassBatchValidation?: boolean, bypassCompanyIdentificationMatch?: boolean, bypassDestination?: boolean, bypassDestinationValidation?: boolean, bypassOrigin?: boolean, bypassOriginValidation?: boolean, customReturnCodes?: boolean, customTraceNumbers?: boolean, preserveBatchNumbers?: boolean, preserveSpaces?: boolean, requireABAOrigin?: boolean, skipBatchHeaderCompanyValidation?: boolean, skipFileCreationValidation?: boolean, unequalAddendaCounts?: boolean, unequalServiceClassCode?: boolean, unorderedBatchNumbers?: boolean, options?: AxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<CreateFileResponse>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.createNewFile(fileID, body, xRequestID, skipAll, allowEmptyIndividualName, allowInvalidAmounts, allowInvalidCheckDigit, allowMissingFileControl, allowMissingFileHeader, allowSpecialCharacters, allowUnorderedBatchNumbers, allowZeroBatches, bypassBatchValidation, bypassCompanyIdentificationMatch, bypassDestination, bypassDestinationValidation, bypassOrigin, bypassOriginValidation, customReturnCodes, customTraceNumbers, preserveBatchNumbers, preserveSpaces, requireABAOrigin, skipBatchHeaderCompanyValidation, skipFileCreationValidation, unequalAddendaCounts, unequalServiceClassCode, unorderedBatchNumbers, options);
             return createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration);
         },
         /**
@@ -4055,13 +4411,13 @@ export const ACHFilesApiFp = function(configuration?: Configuration) {
         /**
          * Split one File into two. One with only debits and one with only credits.
          * @summary Segment File
+         * @param {string} body ACH file in Nacha format, or a JSON object with the ACH file in the &#x60;file&#x60; field and optional &#x60;opts&#x60; and &#x60;validateOpts&#x60; fields. The request needs a file. A missing or empty body, or a JSON object without a &#x60;file&#x60; field, returns a 400 response. 
          * @param {string} [xRequestID] Optional Request ID allows application developer to trace requests through the system\&#39;s logs
-         * @param {string} [body] ACH file (in Nacha or JSON formatting) along with optional segment configuration
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async segmentFile(xRequestID?: string, body?: string, options?: AxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<SegmentedFiles>> {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.segmentFile(xRequestID, body, options);
+        async segmentFile(body: string, xRequestID?: string, options?: AxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<SegmentedFiles>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.segmentFile(body, xRequestID, options);
             return createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration);
         },
         /**
@@ -4098,6 +4454,7 @@ export const ACHFilesApiFp = function(configuration?: Configuration) {
          * @param {boolean} [bypassOriginValidation] Optional parameter to configure ImmediateOrigin validation
          * @param {boolean} [customReturnCodes] Optional parameter to configure ImmediateDestination validation
          * @param {boolean} [customTraceNumbers] Optional parameter to configure ImmediateDestination validation
+         * @param {boolean} [preserveBatchNumbers] File.Create leaves each batch\&#39;s BatchNumber as-is instead of assigning 1, 2, 3, ... in write order.
          * @param {boolean} [preserveSpaces] Optional parameter to save all padding spaces
          * @param {boolean} [requireABAOrigin] Optional parameter to configure ImmediateOrigin validation
          * @param {boolean} [skipFileCreationValidation] Optional parameter to skip validation of the FileCreationTime and FileCreationDate fields in a file header
@@ -4110,8 +4467,8 @@ export const ACHFilesApiFp = function(configuration?: Configuration) {
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async validateFile(fileID: string, skipAll?: boolean, allowEmptyIndividualName?: boolean, allowInvalidAmounts?: boolean, allowInvalidCheckDigit?: boolean, allowMissingFileControl?: boolean, allowMissingFileHeader?: boolean, allowSpecialCharacters?: boolean, allowUnorderedBatchNumbers?: boolean, allowZeroBatches?: boolean, bypassBatchValidation?: boolean, bypassCompanyIdentificationMatch?: boolean, bypassDestination?: boolean, bypassDestinationValidation?: boolean, bypassOrigin?: boolean, bypassOriginValidation?: boolean, customReturnCodes?: boolean, customTraceNumbers?: boolean, preserveSpaces?: boolean, requireABAOrigin?: boolean, skipFileCreationValidation?: boolean, skipBatchHeaderCompanyValidation?: boolean, unequalAddendaCounts?: boolean, unequalServiceClassCode?: boolean, unorderedBatchNumbers?: boolean, xRequestID?: string, validateOpts?: ValidateOpts, options?: AxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<Error>> {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.validateFile(fileID, skipAll, allowEmptyIndividualName, allowInvalidAmounts, allowInvalidCheckDigit, allowMissingFileControl, allowMissingFileHeader, allowSpecialCharacters, allowUnorderedBatchNumbers, allowZeroBatches, bypassBatchValidation, bypassCompanyIdentificationMatch, bypassDestination, bypassDestinationValidation, bypassOrigin, bypassOriginValidation, customReturnCodes, customTraceNumbers, preserveSpaces, requireABAOrigin, skipFileCreationValidation, skipBatchHeaderCompanyValidation, unequalAddendaCounts, unequalServiceClassCode, unorderedBatchNumbers, xRequestID, validateOpts, options);
+        async validateFile(fileID: string, skipAll?: boolean, allowEmptyIndividualName?: boolean, allowInvalidAmounts?: boolean, allowInvalidCheckDigit?: boolean, allowMissingFileControl?: boolean, allowMissingFileHeader?: boolean, allowSpecialCharacters?: boolean, allowUnorderedBatchNumbers?: boolean, allowZeroBatches?: boolean, bypassBatchValidation?: boolean, bypassCompanyIdentificationMatch?: boolean, bypassDestination?: boolean, bypassDestinationValidation?: boolean, bypassOrigin?: boolean, bypassOriginValidation?: boolean, customReturnCodes?: boolean, customTraceNumbers?: boolean, preserveBatchNumbers?: boolean, preserveSpaces?: boolean, requireABAOrigin?: boolean, skipFileCreationValidation?: boolean, skipBatchHeaderCompanyValidation?: boolean, unequalAddendaCounts?: boolean, unequalServiceClassCode?: boolean, unorderedBatchNumbers?: boolean, xRequestID?: string, validateOpts?: ValidateOpts, options?: AxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<Error>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.validateFile(fileID, skipAll, allowEmptyIndividualName, allowInvalidAmounts, allowInvalidCheckDigit, allowMissingFileControl, allowMissingFileHeader, allowSpecialCharacters, allowUnorderedBatchNumbers, allowZeroBatches, bypassBatchValidation, bypassCompanyIdentificationMatch, bypassDestination, bypassDestinationValidation, bypassOrigin, bypassOriginValidation, customReturnCodes, customTraceNumbers, preserveBatchNumbers, preserveSpaces, requireABAOrigin, skipFileCreationValidation, skipBatchHeaderCompanyValidation, unequalAddendaCounts, unequalServiceClassCode, unorderedBatchNumbers, xRequestID, validateOpts, options);
             return createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration);
         },
     }
@@ -4135,6 +4492,18 @@ export const ACHFilesApiFactory = function (configuration?: Configuration, baseP
          */
         addBatchToFile(fileID: string, batch: Batch, xRequestID?: string, options?: any): AxiosPromise<void> {
             return localVarFp.addBatchToFile(fileID, batch, xRequestID, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * Add an offset record to each Batch of a File. The service stores the balanced File as a new File and returns its ID. The original File does not change. 
+         * @summary Balance File
+         * @param {string} fileID File ID
+         * @param {BalanceFileRequest} balanceFileRequest The offset account to use. &#x60;routingNumber&#x60;, &#x60;accountNumber&#x60; and &#x60;accountType&#x60; are required.
+         * @param {string} [xRequestID] Optional Request ID allows application developer to trace requests through the system\&#39;s logs
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        balanceFile(fileID: string, balanceFileRequest: BalanceFileRequest, xRequestID?: string, options?: any): AxiosPromise<BalanceFileResponse> {
+            return localVarFp.balanceFile(fileID, balanceFileRequest, xRequestID, options).then((request) => request(axios, basePath));
         },
         /**
          * Assembles the existing File (batches and controls) records, computes sequence numbers and totals. Returns JSON formatted file. 
@@ -4168,6 +4537,7 @@ export const ACHFilesApiFactory = function (configuration?: Configuration, baseP
          * @param {boolean} [bypassOriginValidation] Optional parameter to configure ImmediateOrigin validation
          * @param {boolean} [customReturnCodes] Optional parameter to configure ImmediateDestination validation
          * @param {boolean} [customTraceNumbers] Optional parameter to configure ImmediateDestination validation
+         * @param {boolean} [preserveBatchNumbers] File.Create leaves each batch\&#39;s BatchNumber as-is instead of assigning 1, 2, 3, ... in write order.
          * @param {boolean} [preserveSpaces] Optional parameter to save all padding spaces
          * @param {boolean} [requireABAOrigin] Optional parameter to configure ImmediateOrigin validation
          * @param {boolean} [skipFileCreationValidation] Optional parameter to skip validation of the FileCreationTime and FileCreationDate fields in a file header
@@ -4179,8 +4549,8 @@ export const ACHFilesApiFactory = function (configuration?: Configuration, baseP
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        checkFile(fileID: string, skipAll?: boolean, allowEmptyIndividualName?: boolean, allowInvalidAmounts?: boolean, allowInvalidCheckDigit?: boolean, allowMissingFileControl?: boolean, allowMissingFileHeader?: boolean, allowSpecialCharacters?: boolean, allowUnorderedBatchNumbers?: boolean, allowZeroBatches?: boolean, bypassBatchValidation?: boolean, bypassCompanyIdentificationMatch?: boolean, bypassDestination?: boolean, bypassDestinationValidation?: boolean, bypassOrigin?: boolean, bypassOriginValidation?: boolean, customReturnCodes?: boolean, customTraceNumbers?: boolean, preserveSpaces?: boolean, requireABAOrigin?: boolean, skipFileCreationValidation?: boolean, skipBatchHeaderCompanyValidation?: boolean, unequalAddendaCounts?: boolean, unequalServiceClassCode?: boolean, unorderedBatchNumbers?: boolean, xRequestID?: string, options?: any): AxiosPromise<ValidateFileResponse> {
-            return localVarFp.checkFile(fileID, skipAll, allowEmptyIndividualName, allowInvalidAmounts, allowInvalidCheckDigit, allowMissingFileControl, allowMissingFileHeader, allowSpecialCharacters, allowUnorderedBatchNumbers, allowZeroBatches, bypassBatchValidation, bypassCompanyIdentificationMatch, bypassDestination, bypassDestinationValidation, bypassOrigin, bypassOriginValidation, customReturnCodes, customTraceNumbers, preserveSpaces, requireABAOrigin, skipFileCreationValidation, skipBatchHeaderCompanyValidation, unequalAddendaCounts, unequalServiceClassCode, unorderedBatchNumbers, xRequestID, options).then((request) => request(axios, basePath));
+        checkFile(fileID: string, skipAll?: boolean, allowEmptyIndividualName?: boolean, allowInvalidAmounts?: boolean, allowInvalidCheckDigit?: boolean, allowMissingFileControl?: boolean, allowMissingFileHeader?: boolean, allowSpecialCharacters?: boolean, allowUnorderedBatchNumbers?: boolean, allowZeroBatches?: boolean, bypassBatchValidation?: boolean, bypassCompanyIdentificationMatch?: boolean, bypassDestination?: boolean, bypassDestinationValidation?: boolean, bypassOrigin?: boolean, bypassOriginValidation?: boolean, customReturnCodes?: boolean, customTraceNumbers?: boolean, preserveBatchNumbers?: boolean, preserveSpaces?: boolean, requireABAOrigin?: boolean, skipFileCreationValidation?: boolean, skipBatchHeaderCompanyValidation?: boolean, unequalAddendaCounts?: boolean, unequalServiceClassCode?: boolean, unorderedBatchNumbers?: boolean, xRequestID?: string, options?: any): AxiosPromise<ValidateFileResponse> {
+            return localVarFp.checkFile(fileID, skipAll, allowEmptyIndividualName, allowInvalidAmounts, allowInvalidCheckDigit, allowMissingFileControl, allowMissingFileHeader, allowSpecialCharacters, allowUnorderedBatchNumbers, allowZeroBatches, bypassBatchValidation, bypassCompanyIdentificationMatch, bypassDestination, bypassDestinationValidation, bypassOrigin, bypassOriginValidation, customReturnCodes, customTraceNumbers, preserveBatchNumbers, preserveSpaces, requireABAOrigin, skipFileCreationValidation, skipBatchHeaderCompanyValidation, unequalAddendaCounts, unequalServiceClassCode, unorderedBatchNumbers, xRequestID, options).then((request) => request(axios, basePath));
         },
         /**
          * Create a new File object from either the plaintext or JSON representation.
@@ -4205,6 +4575,7 @@ export const ACHFilesApiFactory = function (configuration?: Configuration, baseP
          * @param {boolean} [bypassOriginValidation] Optional parameter to configure ImmediateOrigin validation
          * @param {boolean} [customReturnCodes] Optional parameter to configure ImmediateDestination validation
          * @param {boolean} [customTraceNumbers] Optional parameter to configure ImmediateDestination validation
+         * @param {boolean} [preserveBatchNumbers] File.Create leaves each batch\&#39;s BatchNumber as-is instead of assigning 1, 2, 3, ... in write order.
          * @param {boolean} [preserveSpaces] Optional parameter to save all padding spaces
          * @param {boolean} [requireABAOrigin] Optional parameter to configure ImmediateOrigin validation
          * @param {boolean} [skipBatchHeaderCompanyValidation] Optional parameter to bypass validation of Company fields in a BatchHeader
@@ -4215,8 +4586,44 @@ export const ACHFilesApiFactory = function (configuration?: Configuration, baseP
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        createFile(fileID: string, body: string, xRequestID?: string, skipAll?: boolean, allowEmptyIndividualName?: boolean, allowInvalidAmounts?: boolean, allowInvalidCheckDigit?: boolean, allowMissingFileControl?: boolean, allowMissingFileHeader?: boolean, allowSpecialCharacters?: boolean, allowUnorderedBatchNumbers?: boolean, allowZeroBatches?: boolean, bypassBatchValidation?: boolean, bypassCompanyIdentificationMatch?: boolean, bypassDestination?: boolean, bypassDestinationValidation?: boolean, bypassOrigin?: boolean, bypassOriginValidation?: boolean, customReturnCodes?: boolean, customTraceNumbers?: boolean, preserveSpaces?: boolean, requireABAOrigin?: boolean, skipBatchHeaderCompanyValidation?: boolean, skipFileCreationValidation?: boolean, unequalAddendaCounts?: boolean, unequalServiceClassCode?: boolean, unorderedBatchNumbers?: boolean, options?: any): AxiosPromise<CreateFileResponse> {
-            return localVarFp.createFile(fileID, body, xRequestID, skipAll, allowEmptyIndividualName, allowInvalidAmounts, allowInvalidCheckDigit, allowMissingFileControl, allowMissingFileHeader, allowSpecialCharacters, allowUnorderedBatchNumbers, allowZeroBatches, bypassBatchValidation, bypassCompanyIdentificationMatch, bypassDestination, bypassDestinationValidation, bypassOrigin, bypassOriginValidation, customReturnCodes, customTraceNumbers, preserveSpaces, requireABAOrigin, skipBatchHeaderCompanyValidation, skipFileCreationValidation, unequalAddendaCounts, unequalServiceClassCode, unorderedBatchNumbers, options).then((request) => request(axios, basePath));
+        createFile(fileID: string, body: string, xRequestID?: string, skipAll?: boolean, allowEmptyIndividualName?: boolean, allowInvalidAmounts?: boolean, allowInvalidCheckDigit?: boolean, allowMissingFileControl?: boolean, allowMissingFileHeader?: boolean, allowSpecialCharacters?: boolean, allowUnorderedBatchNumbers?: boolean, allowZeroBatches?: boolean, bypassBatchValidation?: boolean, bypassCompanyIdentificationMatch?: boolean, bypassDestination?: boolean, bypassDestinationValidation?: boolean, bypassOrigin?: boolean, bypassOriginValidation?: boolean, customReturnCodes?: boolean, customTraceNumbers?: boolean, preserveBatchNumbers?: boolean, preserveSpaces?: boolean, requireABAOrigin?: boolean, skipBatchHeaderCompanyValidation?: boolean, skipFileCreationValidation?: boolean, unequalAddendaCounts?: boolean, unequalServiceClassCode?: boolean, unorderedBatchNumbers?: boolean, options?: any): AxiosPromise<CreateFileResponse> {
+            return localVarFp.createFile(fileID, body, xRequestID, skipAll, allowEmptyIndividualName, allowInvalidAmounts, allowInvalidCheckDigit, allowMissingFileControl, allowMissingFileHeader, allowSpecialCharacters, allowUnorderedBatchNumbers, allowZeroBatches, bypassBatchValidation, bypassCompanyIdentificationMatch, bypassDestination, bypassDestinationValidation, bypassOrigin, bypassOriginValidation, customReturnCodes, customTraceNumbers, preserveBatchNumbers, preserveSpaces, requireABAOrigin, skipBatchHeaderCompanyValidation, skipFileCreationValidation, unequalAddendaCounts, unequalServiceClassCode, unorderedBatchNumbers, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * Create a new File object from either the plaintext or JSON representation. The service picks a random File ID, unless the JSON body has an `id`. This endpoint is the same as POST /files/{fileID} with a fileID of `create`. The service stores a File that fails validation, and the 400 response has the File ID so the File can be fixed with other calls. If a File with the same ID exists, the service does not store the new File and the 400 response has the `error` `already exists`. The ID in that response is the ID of the File that exists. 
+         * @summary Create File
+         * @param {string} body Content of the ACH file (in json or raw text)
+         * @param {string} [xRequestID] Optional Request ID allows application developer to trace requests through the system\&#39;s logs
+         * @param {boolean} [skipAll] Optional parameter to disable all validation checks for a File
+         * @param {boolean} [allowEmptyIndividualName] Optional paramater to skip verifying IndividualName fields are populated for SEC codes that require the field to be non-blank (and non-zero)
+         * @param {boolean} [allowInvalidAmounts] Optional parameter to save all padding spaces
+         * @param {boolean} [allowInvalidCheckDigit] Allow the CheckDigit field in EntryDetail to differ from the expected calculation
+         * @param {boolean} [allowMissingFileControl] Optional parameter to configure ImmediateDestination validation
+         * @param {boolean} [allowMissingFileHeader] Optional parameter to configure ImmediateDestination validation
+         * @param {boolean} [allowSpecialCharacters] Optional parameter to permit a wider range of UTF-8 characters in alphanumeric fields
+         * @param {boolean} [allowUnorderedBatchNumbers] Allow a file to be read with unordered batch numbers.
+         * @param {boolean} [allowZeroBatches] Optional parameter to configure ImmediateDestination validation
+         * @param {boolean} [bypassBatchValidation] Optional parameter to skip validation for batches in a file and only validate file header and control info
+         * @param {boolean} [bypassCompanyIdentificationMatch] Optional parameter to configure ImmediateDestination validation
+         * @param {boolean} [bypassDestination] Optional parameter to configure ImmediateDestination validation
+         * @param {boolean} [bypassDestinationValidation] Optional parameter to configure ImmediateDestination validation
+         * @param {boolean} [bypassOrigin] Optional parameter to configure ImmediateOrigin validation
+         * @param {boolean} [bypassOriginValidation] Optional parameter to configure ImmediateOrigin validation
+         * @param {boolean} [customReturnCodes] Optional parameter to configure ImmediateDestination validation
+         * @param {boolean} [customTraceNumbers] Optional parameter to configure ImmediateDestination validation
+         * @param {boolean} [preserveBatchNumbers] File.Create leaves each batch\&#39;s BatchNumber as-is instead of assigning 1, 2, 3, ... in write order.
+         * @param {boolean} [preserveSpaces] Optional parameter to save all padding spaces
+         * @param {boolean} [requireABAOrigin] Optional parameter to configure ImmediateOrigin validation
+         * @param {boolean} [skipBatchHeaderCompanyValidation] Optional parameter to bypass validation of Company fields in a BatchHeader
+         * @param {boolean} [skipFileCreationValidation] Optional parameter to skip validation of the FileCreationTime and FileCreationDate fields in a file header
+         * @param {boolean} [unequalAddendaCounts] Optional parameter to configure UnequalAddendaCounts validation
+         * @param {boolean} [unequalServiceClassCode] Optional parameter to configure ImmediateDestination validation
+         * @param {boolean} [unorderedBatchNumbers] Allow a file to be read with unordered batch numbers.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        createFileWithGeneratedID(body: string, xRequestID?: string, skipAll?: boolean, allowEmptyIndividualName?: boolean, allowInvalidAmounts?: boolean, allowInvalidCheckDigit?: boolean, allowMissingFileControl?: boolean, allowMissingFileHeader?: boolean, allowSpecialCharacters?: boolean, allowUnorderedBatchNumbers?: boolean, allowZeroBatches?: boolean, bypassBatchValidation?: boolean, bypassCompanyIdentificationMatch?: boolean, bypassDestination?: boolean, bypassDestinationValidation?: boolean, bypassOrigin?: boolean, bypassOriginValidation?: boolean, customReturnCodes?: boolean, customTraceNumbers?: boolean, preserveBatchNumbers?: boolean, preserveSpaces?: boolean, requireABAOrigin?: boolean, skipBatchHeaderCompanyValidation?: boolean, skipFileCreationValidation?: boolean, unequalAddendaCounts?: boolean, unequalServiceClassCode?: boolean, unorderedBatchNumbers?: boolean, options?: any): AxiosPromise<CreateFileResponse> {
+            return localVarFp.createFileWithGeneratedID(body, xRequestID, skipAll, allowEmptyIndividualName, allowInvalidAmounts, allowInvalidCheckDigit, allowMissingFileControl, allowMissingFileHeader, allowSpecialCharacters, allowUnorderedBatchNumbers, allowZeroBatches, bypassBatchValidation, bypassCompanyIdentificationMatch, bypassDestination, bypassDestinationValidation, bypassOrigin, bypassOriginValidation, customReturnCodes, customTraceNumbers, preserveBatchNumbers, preserveSpaces, requireABAOrigin, skipBatchHeaderCompanyValidation, skipFileCreationValidation, unequalAddendaCounts, unequalServiceClassCode, unorderedBatchNumbers, options).then((request) => request(axios, basePath));
         },
         /**
          * Create a new File object from either the plaintext or JSON representation. This endpoint is the same as POST /files/{fileID} but it\'s documented to accept a string/generic body which helps some generated clients. (e.g. Java) See https://github.com/moov-io/ach/issues/1650 for more details. 
@@ -4241,6 +4648,7 @@ export const ACHFilesApiFactory = function (configuration?: Configuration, baseP
          * @param {boolean} [bypassOriginValidation] Optional parameter to configure ImmediateOrigin validation
          * @param {boolean} [customReturnCodes] Optional parameter to configure ImmediateDestination validation
          * @param {boolean} [customTraceNumbers] Optional parameter to configure ImmediateDestination validation
+         * @param {boolean} [preserveBatchNumbers] File.Create leaves each batch\&#39;s BatchNumber as-is instead of assigning 1, 2, 3, ... in write order.
          * @param {boolean} [preserveSpaces] Optional parameter to save all padding spaces
          * @param {boolean} [requireABAOrigin] Optional parameter to configure ImmediateOrigin validation
          * @param {boolean} [skipBatchHeaderCompanyValidation] Optional parameter to bypass validation of Company fields in a BatchHeader
@@ -4251,8 +4659,8 @@ export const ACHFilesApiFactory = function (configuration?: Configuration, baseP
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        createNewFile(fileID: string, body: string, xRequestID?: string, skipAll?: boolean, allowEmptyIndividualName?: boolean, allowInvalidAmounts?: boolean, allowInvalidCheckDigit?: boolean, allowMissingFileControl?: boolean, allowMissingFileHeader?: boolean, allowSpecialCharacters?: boolean, allowUnorderedBatchNumbers?: boolean, allowZeroBatches?: boolean, bypassBatchValidation?: boolean, bypassCompanyIdentificationMatch?: boolean, bypassDestination?: boolean, bypassDestinationValidation?: boolean, bypassOrigin?: boolean, bypassOriginValidation?: boolean, customReturnCodes?: boolean, customTraceNumbers?: boolean, preserveSpaces?: boolean, requireABAOrigin?: boolean, skipBatchHeaderCompanyValidation?: boolean, skipFileCreationValidation?: boolean, unequalAddendaCounts?: boolean, unequalServiceClassCode?: boolean, unorderedBatchNumbers?: boolean, options?: any): AxiosPromise<CreateFileResponse> {
-            return localVarFp.createNewFile(fileID, body, xRequestID, skipAll, allowEmptyIndividualName, allowInvalidAmounts, allowInvalidCheckDigit, allowMissingFileControl, allowMissingFileHeader, allowSpecialCharacters, allowUnorderedBatchNumbers, allowZeroBatches, bypassBatchValidation, bypassCompanyIdentificationMatch, bypassDestination, bypassDestinationValidation, bypassOrigin, bypassOriginValidation, customReturnCodes, customTraceNumbers, preserveSpaces, requireABAOrigin, skipBatchHeaderCompanyValidation, skipFileCreationValidation, unequalAddendaCounts, unequalServiceClassCode, unorderedBatchNumbers, options).then((request) => request(axios, basePath));
+        createNewFile(fileID: string, body: string, xRequestID?: string, skipAll?: boolean, allowEmptyIndividualName?: boolean, allowInvalidAmounts?: boolean, allowInvalidCheckDigit?: boolean, allowMissingFileControl?: boolean, allowMissingFileHeader?: boolean, allowSpecialCharacters?: boolean, allowUnorderedBatchNumbers?: boolean, allowZeroBatches?: boolean, bypassBatchValidation?: boolean, bypassCompanyIdentificationMatch?: boolean, bypassDestination?: boolean, bypassDestinationValidation?: boolean, bypassOrigin?: boolean, bypassOriginValidation?: boolean, customReturnCodes?: boolean, customTraceNumbers?: boolean, preserveBatchNumbers?: boolean, preserveSpaces?: boolean, requireABAOrigin?: boolean, skipBatchHeaderCompanyValidation?: boolean, skipFileCreationValidation?: boolean, unequalAddendaCounts?: boolean, unequalServiceClassCode?: boolean, unorderedBatchNumbers?: boolean, options?: any): AxiosPromise<CreateFileResponse> {
+            return localVarFp.createNewFile(fileID, body, xRequestID, skipAll, allowEmptyIndividualName, allowInvalidAmounts, allowInvalidCheckDigit, allowMissingFileControl, allowMissingFileHeader, allowSpecialCharacters, allowUnorderedBatchNumbers, allowZeroBatches, bypassBatchValidation, bypassCompanyIdentificationMatch, bypassDestination, bypassDestinationValidation, bypassOrigin, bypassOriginValidation, customReturnCodes, customTraceNumbers, preserveBatchNumbers, preserveSpaces, requireABAOrigin, skipBatchHeaderCompanyValidation, skipFileCreationValidation, unequalAddendaCounts, unequalServiceClassCode, unorderedBatchNumbers, options).then((request) => request(axios, basePath));
         },
         /**
          * Permanently deletes a File and associated Batches. It cannot be undone.
@@ -4379,13 +4787,13 @@ export const ACHFilesApiFactory = function (configuration?: Configuration, baseP
         /**
          * Split one File into two. One with only debits and one with only credits.
          * @summary Segment File
+         * @param {string} body ACH file in Nacha format, or a JSON object with the ACH file in the &#x60;file&#x60; field and optional &#x60;opts&#x60; and &#x60;validateOpts&#x60; fields. The request needs a file. A missing or empty body, or a JSON object without a &#x60;file&#x60; field, returns a 400 response. 
          * @param {string} [xRequestID] Optional Request ID allows application developer to trace requests through the system\&#39;s logs
-         * @param {string} [body] ACH file (in Nacha or JSON formatting) along with optional segment configuration
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        segmentFile(xRequestID?: string, body?: string, options?: any): AxiosPromise<SegmentedFiles> {
-            return localVarFp.segmentFile(xRequestID, body, options).then((request) => request(axios, basePath));
+        segmentFile(body: string, xRequestID?: string, options?: any): AxiosPromise<SegmentedFiles> {
+            return localVarFp.segmentFile(body, xRequestID, options).then((request) => request(axios, basePath));
         },
         /**
          * Split one FileID into two. One with only debits and one with only credits.
@@ -4420,6 +4828,7 @@ export const ACHFilesApiFactory = function (configuration?: Configuration, baseP
          * @param {boolean} [bypassOriginValidation] Optional parameter to configure ImmediateOrigin validation
          * @param {boolean} [customReturnCodes] Optional parameter to configure ImmediateDestination validation
          * @param {boolean} [customTraceNumbers] Optional parameter to configure ImmediateDestination validation
+         * @param {boolean} [preserveBatchNumbers] File.Create leaves each batch\&#39;s BatchNumber as-is instead of assigning 1, 2, 3, ... in write order.
          * @param {boolean} [preserveSpaces] Optional parameter to save all padding spaces
          * @param {boolean} [requireABAOrigin] Optional parameter to configure ImmediateOrigin validation
          * @param {boolean} [skipFileCreationValidation] Optional parameter to skip validation of the FileCreationTime and FileCreationDate fields in a file header
@@ -4432,8 +4841,8 @@ export const ACHFilesApiFactory = function (configuration?: Configuration, baseP
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        validateFile(fileID: string, skipAll?: boolean, allowEmptyIndividualName?: boolean, allowInvalidAmounts?: boolean, allowInvalidCheckDigit?: boolean, allowMissingFileControl?: boolean, allowMissingFileHeader?: boolean, allowSpecialCharacters?: boolean, allowUnorderedBatchNumbers?: boolean, allowZeroBatches?: boolean, bypassBatchValidation?: boolean, bypassCompanyIdentificationMatch?: boolean, bypassDestination?: boolean, bypassDestinationValidation?: boolean, bypassOrigin?: boolean, bypassOriginValidation?: boolean, customReturnCodes?: boolean, customTraceNumbers?: boolean, preserveSpaces?: boolean, requireABAOrigin?: boolean, skipFileCreationValidation?: boolean, skipBatchHeaderCompanyValidation?: boolean, unequalAddendaCounts?: boolean, unequalServiceClassCode?: boolean, unorderedBatchNumbers?: boolean, xRequestID?: string, validateOpts?: ValidateOpts, options?: any): AxiosPromise<Error> {
-            return localVarFp.validateFile(fileID, skipAll, allowEmptyIndividualName, allowInvalidAmounts, allowInvalidCheckDigit, allowMissingFileControl, allowMissingFileHeader, allowSpecialCharacters, allowUnorderedBatchNumbers, allowZeroBatches, bypassBatchValidation, bypassCompanyIdentificationMatch, bypassDestination, bypassDestinationValidation, bypassOrigin, bypassOriginValidation, customReturnCodes, customTraceNumbers, preserveSpaces, requireABAOrigin, skipFileCreationValidation, skipBatchHeaderCompanyValidation, unequalAddendaCounts, unequalServiceClassCode, unorderedBatchNumbers, xRequestID, validateOpts, options).then((request) => request(axios, basePath));
+        validateFile(fileID: string, skipAll?: boolean, allowEmptyIndividualName?: boolean, allowInvalidAmounts?: boolean, allowInvalidCheckDigit?: boolean, allowMissingFileControl?: boolean, allowMissingFileHeader?: boolean, allowSpecialCharacters?: boolean, allowUnorderedBatchNumbers?: boolean, allowZeroBatches?: boolean, bypassBatchValidation?: boolean, bypassCompanyIdentificationMatch?: boolean, bypassDestination?: boolean, bypassDestinationValidation?: boolean, bypassOrigin?: boolean, bypassOriginValidation?: boolean, customReturnCodes?: boolean, customTraceNumbers?: boolean, preserveBatchNumbers?: boolean, preserveSpaces?: boolean, requireABAOrigin?: boolean, skipFileCreationValidation?: boolean, skipBatchHeaderCompanyValidation?: boolean, unequalAddendaCounts?: boolean, unequalServiceClassCode?: boolean, unorderedBatchNumbers?: boolean, xRequestID?: string, validateOpts?: ValidateOpts, options?: any): AxiosPromise<Error> {
+            return localVarFp.validateFile(fileID, skipAll, allowEmptyIndividualName, allowInvalidAmounts, allowInvalidCheckDigit, allowMissingFileControl, allowMissingFileHeader, allowSpecialCharacters, allowUnorderedBatchNumbers, allowZeroBatches, bypassBatchValidation, bypassCompanyIdentificationMatch, bypassDestination, bypassDestinationValidation, bypassOrigin, bypassOriginValidation, customReturnCodes, customTraceNumbers, preserveBatchNumbers, preserveSpaces, requireABAOrigin, skipFileCreationValidation, skipBatchHeaderCompanyValidation, unequalAddendaCounts, unequalServiceClassCode, unorderedBatchNumbers, xRequestID, validateOpts, options).then((request) => request(axios, basePath));
         },
     };
 };
@@ -4457,6 +4866,20 @@ export class ACHFilesApi extends BaseAPI {
      */
     public addBatchToFile(fileID: string, batch: Batch, xRequestID?: string, options?: AxiosRequestConfig) {
         return ACHFilesApiFp(this.configuration).addBatchToFile(fileID, batch, xRequestID, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * Add an offset record to each Batch of a File. The service stores the balanced File as a new File and returns its ID. The original File does not change. 
+     * @summary Balance File
+     * @param {string} fileID File ID
+     * @param {BalanceFileRequest} balanceFileRequest The offset account to use. &#x60;routingNumber&#x60;, &#x60;accountNumber&#x60; and &#x60;accountType&#x60; are required.
+     * @param {string} [xRequestID] Optional Request ID allows application developer to trace requests through the system\&#39;s logs
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof ACHFilesApi
+     */
+    public balanceFile(fileID: string, balanceFileRequest: BalanceFileRequest, xRequestID?: string, options?: AxiosRequestConfig) {
+        return ACHFilesApiFp(this.configuration).balanceFile(fileID, balanceFileRequest, xRequestID, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**
@@ -4493,6 +4916,7 @@ export class ACHFilesApi extends BaseAPI {
      * @param {boolean} [bypassOriginValidation] Optional parameter to configure ImmediateOrigin validation
      * @param {boolean} [customReturnCodes] Optional parameter to configure ImmediateDestination validation
      * @param {boolean} [customTraceNumbers] Optional parameter to configure ImmediateDestination validation
+     * @param {boolean} [preserveBatchNumbers] File.Create leaves each batch\&#39;s BatchNumber as-is instead of assigning 1, 2, 3, ... in write order.
      * @param {boolean} [preserveSpaces] Optional parameter to save all padding spaces
      * @param {boolean} [requireABAOrigin] Optional parameter to configure ImmediateOrigin validation
      * @param {boolean} [skipFileCreationValidation] Optional parameter to skip validation of the FileCreationTime and FileCreationDate fields in a file header
@@ -4505,8 +4929,8 @@ export class ACHFilesApi extends BaseAPI {
      * @throws {RequiredError}
      * @memberof ACHFilesApi
      */
-    public checkFile(fileID: string, skipAll?: boolean, allowEmptyIndividualName?: boolean, allowInvalidAmounts?: boolean, allowInvalidCheckDigit?: boolean, allowMissingFileControl?: boolean, allowMissingFileHeader?: boolean, allowSpecialCharacters?: boolean, allowUnorderedBatchNumbers?: boolean, allowZeroBatches?: boolean, bypassBatchValidation?: boolean, bypassCompanyIdentificationMatch?: boolean, bypassDestination?: boolean, bypassDestinationValidation?: boolean, bypassOrigin?: boolean, bypassOriginValidation?: boolean, customReturnCodes?: boolean, customTraceNumbers?: boolean, preserveSpaces?: boolean, requireABAOrigin?: boolean, skipFileCreationValidation?: boolean, skipBatchHeaderCompanyValidation?: boolean, unequalAddendaCounts?: boolean, unequalServiceClassCode?: boolean, unorderedBatchNumbers?: boolean, xRequestID?: string, options?: AxiosRequestConfig) {
-        return ACHFilesApiFp(this.configuration).checkFile(fileID, skipAll, allowEmptyIndividualName, allowInvalidAmounts, allowInvalidCheckDigit, allowMissingFileControl, allowMissingFileHeader, allowSpecialCharacters, allowUnorderedBatchNumbers, allowZeroBatches, bypassBatchValidation, bypassCompanyIdentificationMatch, bypassDestination, bypassDestinationValidation, bypassOrigin, bypassOriginValidation, customReturnCodes, customTraceNumbers, preserveSpaces, requireABAOrigin, skipFileCreationValidation, skipBatchHeaderCompanyValidation, unequalAddendaCounts, unequalServiceClassCode, unorderedBatchNumbers, xRequestID, options).then((request) => request(this.axios, this.basePath));
+    public checkFile(fileID: string, skipAll?: boolean, allowEmptyIndividualName?: boolean, allowInvalidAmounts?: boolean, allowInvalidCheckDigit?: boolean, allowMissingFileControl?: boolean, allowMissingFileHeader?: boolean, allowSpecialCharacters?: boolean, allowUnorderedBatchNumbers?: boolean, allowZeroBatches?: boolean, bypassBatchValidation?: boolean, bypassCompanyIdentificationMatch?: boolean, bypassDestination?: boolean, bypassDestinationValidation?: boolean, bypassOrigin?: boolean, bypassOriginValidation?: boolean, customReturnCodes?: boolean, customTraceNumbers?: boolean, preserveBatchNumbers?: boolean, preserveSpaces?: boolean, requireABAOrigin?: boolean, skipFileCreationValidation?: boolean, skipBatchHeaderCompanyValidation?: boolean, unequalAddendaCounts?: boolean, unequalServiceClassCode?: boolean, unorderedBatchNumbers?: boolean, xRequestID?: string, options?: AxiosRequestConfig) {
+        return ACHFilesApiFp(this.configuration).checkFile(fileID, skipAll, allowEmptyIndividualName, allowInvalidAmounts, allowInvalidCheckDigit, allowMissingFileControl, allowMissingFileHeader, allowSpecialCharacters, allowUnorderedBatchNumbers, allowZeroBatches, bypassBatchValidation, bypassCompanyIdentificationMatch, bypassDestination, bypassDestinationValidation, bypassOrigin, bypassOriginValidation, customReturnCodes, customTraceNumbers, preserveBatchNumbers, preserveSpaces, requireABAOrigin, skipFileCreationValidation, skipBatchHeaderCompanyValidation, unequalAddendaCounts, unequalServiceClassCode, unorderedBatchNumbers, xRequestID, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**
@@ -4532,6 +4956,7 @@ export class ACHFilesApi extends BaseAPI {
      * @param {boolean} [bypassOriginValidation] Optional parameter to configure ImmediateOrigin validation
      * @param {boolean} [customReturnCodes] Optional parameter to configure ImmediateDestination validation
      * @param {boolean} [customTraceNumbers] Optional parameter to configure ImmediateDestination validation
+     * @param {boolean} [preserveBatchNumbers] File.Create leaves each batch\&#39;s BatchNumber as-is instead of assigning 1, 2, 3, ... in write order.
      * @param {boolean} [preserveSpaces] Optional parameter to save all padding spaces
      * @param {boolean} [requireABAOrigin] Optional parameter to configure ImmediateOrigin validation
      * @param {boolean} [skipBatchHeaderCompanyValidation] Optional parameter to bypass validation of Company fields in a BatchHeader
@@ -4543,8 +4968,46 @@ export class ACHFilesApi extends BaseAPI {
      * @throws {RequiredError}
      * @memberof ACHFilesApi
      */
-    public createFile(fileID: string, body: string, xRequestID?: string, skipAll?: boolean, allowEmptyIndividualName?: boolean, allowInvalidAmounts?: boolean, allowInvalidCheckDigit?: boolean, allowMissingFileControl?: boolean, allowMissingFileHeader?: boolean, allowSpecialCharacters?: boolean, allowUnorderedBatchNumbers?: boolean, allowZeroBatches?: boolean, bypassBatchValidation?: boolean, bypassCompanyIdentificationMatch?: boolean, bypassDestination?: boolean, bypassDestinationValidation?: boolean, bypassOrigin?: boolean, bypassOriginValidation?: boolean, customReturnCodes?: boolean, customTraceNumbers?: boolean, preserveSpaces?: boolean, requireABAOrigin?: boolean, skipBatchHeaderCompanyValidation?: boolean, skipFileCreationValidation?: boolean, unequalAddendaCounts?: boolean, unequalServiceClassCode?: boolean, unorderedBatchNumbers?: boolean, options?: AxiosRequestConfig) {
-        return ACHFilesApiFp(this.configuration).createFile(fileID, body, xRequestID, skipAll, allowEmptyIndividualName, allowInvalidAmounts, allowInvalidCheckDigit, allowMissingFileControl, allowMissingFileHeader, allowSpecialCharacters, allowUnorderedBatchNumbers, allowZeroBatches, bypassBatchValidation, bypassCompanyIdentificationMatch, bypassDestination, bypassDestinationValidation, bypassOrigin, bypassOriginValidation, customReturnCodes, customTraceNumbers, preserveSpaces, requireABAOrigin, skipBatchHeaderCompanyValidation, skipFileCreationValidation, unequalAddendaCounts, unequalServiceClassCode, unorderedBatchNumbers, options).then((request) => request(this.axios, this.basePath));
+    public createFile(fileID: string, body: string, xRequestID?: string, skipAll?: boolean, allowEmptyIndividualName?: boolean, allowInvalidAmounts?: boolean, allowInvalidCheckDigit?: boolean, allowMissingFileControl?: boolean, allowMissingFileHeader?: boolean, allowSpecialCharacters?: boolean, allowUnorderedBatchNumbers?: boolean, allowZeroBatches?: boolean, bypassBatchValidation?: boolean, bypassCompanyIdentificationMatch?: boolean, bypassDestination?: boolean, bypassDestinationValidation?: boolean, bypassOrigin?: boolean, bypassOriginValidation?: boolean, customReturnCodes?: boolean, customTraceNumbers?: boolean, preserveBatchNumbers?: boolean, preserveSpaces?: boolean, requireABAOrigin?: boolean, skipBatchHeaderCompanyValidation?: boolean, skipFileCreationValidation?: boolean, unequalAddendaCounts?: boolean, unequalServiceClassCode?: boolean, unorderedBatchNumbers?: boolean, options?: AxiosRequestConfig) {
+        return ACHFilesApiFp(this.configuration).createFile(fileID, body, xRequestID, skipAll, allowEmptyIndividualName, allowInvalidAmounts, allowInvalidCheckDigit, allowMissingFileControl, allowMissingFileHeader, allowSpecialCharacters, allowUnorderedBatchNumbers, allowZeroBatches, bypassBatchValidation, bypassCompanyIdentificationMatch, bypassDestination, bypassDestinationValidation, bypassOrigin, bypassOriginValidation, customReturnCodes, customTraceNumbers, preserveBatchNumbers, preserveSpaces, requireABAOrigin, skipBatchHeaderCompanyValidation, skipFileCreationValidation, unequalAddendaCounts, unequalServiceClassCode, unorderedBatchNumbers, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * Create a new File object from either the plaintext or JSON representation. The service picks a random File ID, unless the JSON body has an `id`. This endpoint is the same as POST /files/{fileID} with a fileID of `create`. The service stores a File that fails validation, and the 400 response has the File ID so the File can be fixed with other calls. If a File with the same ID exists, the service does not store the new File and the 400 response has the `error` `already exists`. The ID in that response is the ID of the File that exists. 
+     * @summary Create File
+     * @param {string} body Content of the ACH file (in json or raw text)
+     * @param {string} [xRequestID] Optional Request ID allows application developer to trace requests through the system\&#39;s logs
+     * @param {boolean} [skipAll] Optional parameter to disable all validation checks for a File
+     * @param {boolean} [allowEmptyIndividualName] Optional paramater to skip verifying IndividualName fields are populated for SEC codes that require the field to be non-blank (and non-zero)
+     * @param {boolean} [allowInvalidAmounts] Optional parameter to save all padding spaces
+     * @param {boolean} [allowInvalidCheckDigit] Allow the CheckDigit field in EntryDetail to differ from the expected calculation
+     * @param {boolean} [allowMissingFileControl] Optional parameter to configure ImmediateDestination validation
+     * @param {boolean} [allowMissingFileHeader] Optional parameter to configure ImmediateDestination validation
+     * @param {boolean} [allowSpecialCharacters] Optional parameter to permit a wider range of UTF-8 characters in alphanumeric fields
+     * @param {boolean} [allowUnorderedBatchNumbers] Allow a file to be read with unordered batch numbers.
+     * @param {boolean} [allowZeroBatches] Optional parameter to configure ImmediateDestination validation
+     * @param {boolean} [bypassBatchValidation] Optional parameter to skip validation for batches in a file and only validate file header and control info
+     * @param {boolean} [bypassCompanyIdentificationMatch] Optional parameter to configure ImmediateDestination validation
+     * @param {boolean} [bypassDestination] Optional parameter to configure ImmediateDestination validation
+     * @param {boolean} [bypassDestinationValidation] Optional parameter to configure ImmediateDestination validation
+     * @param {boolean} [bypassOrigin] Optional parameter to configure ImmediateOrigin validation
+     * @param {boolean} [bypassOriginValidation] Optional parameter to configure ImmediateOrigin validation
+     * @param {boolean} [customReturnCodes] Optional parameter to configure ImmediateDestination validation
+     * @param {boolean} [customTraceNumbers] Optional parameter to configure ImmediateDestination validation
+     * @param {boolean} [preserveBatchNumbers] File.Create leaves each batch\&#39;s BatchNumber as-is instead of assigning 1, 2, 3, ... in write order.
+     * @param {boolean} [preserveSpaces] Optional parameter to save all padding spaces
+     * @param {boolean} [requireABAOrigin] Optional parameter to configure ImmediateOrigin validation
+     * @param {boolean} [skipBatchHeaderCompanyValidation] Optional parameter to bypass validation of Company fields in a BatchHeader
+     * @param {boolean} [skipFileCreationValidation] Optional parameter to skip validation of the FileCreationTime and FileCreationDate fields in a file header
+     * @param {boolean} [unequalAddendaCounts] Optional parameter to configure UnequalAddendaCounts validation
+     * @param {boolean} [unequalServiceClassCode] Optional parameter to configure ImmediateDestination validation
+     * @param {boolean} [unorderedBatchNumbers] Allow a file to be read with unordered batch numbers.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof ACHFilesApi
+     */
+    public createFileWithGeneratedID(body: string, xRequestID?: string, skipAll?: boolean, allowEmptyIndividualName?: boolean, allowInvalidAmounts?: boolean, allowInvalidCheckDigit?: boolean, allowMissingFileControl?: boolean, allowMissingFileHeader?: boolean, allowSpecialCharacters?: boolean, allowUnorderedBatchNumbers?: boolean, allowZeroBatches?: boolean, bypassBatchValidation?: boolean, bypassCompanyIdentificationMatch?: boolean, bypassDestination?: boolean, bypassDestinationValidation?: boolean, bypassOrigin?: boolean, bypassOriginValidation?: boolean, customReturnCodes?: boolean, customTraceNumbers?: boolean, preserveBatchNumbers?: boolean, preserveSpaces?: boolean, requireABAOrigin?: boolean, skipBatchHeaderCompanyValidation?: boolean, skipFileCreationValidation?: boolean, unequalAddendaCounts?: boolean, unequalServiceClassCode?: boolean, unorderedBatchNumbers?: boolean, options?: AxiosRequestConfig) {
+        return ACHFilesApiFp(this.configuration).createFileWithGeneratedID(body, xRequestID, skipAll, allowEmptyIndividualName, allowInvalidAmounts, allowInvalidCheckDigit, allowMissingFileControl, allowMissingFileHeader, allowSpecialCharacters, allowUnorderedBatchNumbers, allowZeroBatches, bypassBatchValidation, bypassCompanyIdentificationMatch, bypassDestination, bypassDestinationValidation, bypassOrigin, bypassOriginValidation, customReturnCodes, customTraceNumbers, preserveBatchNumbers, preserveSpaces, requireABAOrigin, skipBatchHeaderCompanyValidation, skipFileCreationValidation, unequalAddendaCounts, unequalServiceClassCode, unorderedBatchNumbers, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**
@@ -4570,6 +5033,7 @@ export class ACHFilesApi extends BaseAPI {
      * @param {boolean} [bypassOriginValidation] Optional parameter to configure ImmediateOrigin validation
      * @param {boolean} [customReturnCodes] Optional parameter to configure ImmediateDestination validation
      * @param {boolean} [customTraceNumbers] Optional parameter to configure ImmediateDestination validation
+     * @param {boolean} [preserveBatchNumbers] File.Create leaves each batch\&#39;s BatchNumber as-is instead of assigning 1, 2, 3, ... in write order.
      * @param {boolean} [preserveSpaces] Optional parameter to save all padding spaces
      * @param {boolean} [requireABAOrigin] Optional parameter to configure ImmediateOrigin validation
      * @param {boolean} [skipBatchHeaderCompanyValidation] Optional parameter to bypass validation of Company fields in a BatchHeader
@@ -4581,8 +5045,8 @@ export class ACHFilesApi extends BaseAPI {
      * @throws {RequiredError}
      * @memberof ACHFilesApi
      */
-    public createNewFile(fileID: string, body: string, xRequestID?: string, skipAll?: boolean, allowEmptyIndividualName?: boolean, allowInvalidAmounts?: boolean, allowInvalidCheckDigit?: boolean, allowMissingFileControl?: boolean, allowMissingFileHeader?: boolean, allowSpecialCharacters?: boolean, allowUnorderedBatchNumbers?: boolean, allowZeroBatches?: boolean, bypassBatchValidation?: boolean, bypassCompanyIdentificationMatch?: boolean, bypassDestination?: boolean, bypassDestinationValidation?: boolean, bypassOrigin?: boolean, bypassOriginValidation?: boolean, customReturnCodes?: boolean, customTraceNumbers?: boolean, preserveSpaces?: boolean, requireABAOrigin?: boolean, skipBatchHeaderCompanyValidation?: boolean, skipFileCreationValidation?: boolean, unequalAddendaCounts?: boolean, unequalServiceClassCode?: boolean, unorderedBatchNumbers?: boolean, options?: AxiosRequestConfig) {
-        return ACHFilesApiFp(this.configuration).createNewFile(fileID, body, xRequestID, skipAll, allowEmptyIndividualName, allowInvalidAmounts, allowInvalidCheckDigit, allowMissingFileControl, allowMissingFileHeader, allowSpecialCharacters, allowUnorderedBatchNumbers, allowZeroBatches, bypassBatchValidation, bypassCompanyIdentificationMatch, bypassDestination, bypassDestinationValidation, bypassOrigin, bypassOriginValidation, customReturnCodes, customTraceNumbers, preserveSpaces, requireABAOrigin, skipBatchHeaderCompanyValidation, skipFileCreationValidation, unequalAddendaCounts, unequalServiceClassCode, unorderedBatchNumbers, options).then((request) => request(this.axios, this.basePath));
+    public createNewFile(fileID: string, body: string, xRequestID?: string, skipAll?: boolean, allowEmptyIndividualName?: boolean, allowInvalidAmounts?: boolean, allowInvalidCheckDigit?: boolean, allowMissingFileControl?: boolean, allowMissingFileHeader?: boolean, allowSpecialCharacters?: boolean, allowUnorderedBatchNumbers?: boolean, allowZeroBatches?: boolean, bypassBatchValidation?: boolean, bypassCompanyIdentificationMatch?: boolean, bypassDestination?: boolean, bypassDestinationValidation?: boolean, bypassOrigin?: boolean, bypassOriginValidation?: boolean, customReturnCodes?: boolean, customTraceNumbers?: boolean, preserveBatchNumbers?: boolean, preserveSpaces?: boolean, requireABAOrigin?: boolean, skipBatchHeaderCompanyValidation?: boolean, skipFileCreationValidation?: boolean, unequalAddendaCounts?: boolean, unequalServiceClassCode?: boolean, unorderedBatchNumbers?: boolean, options?: AxiosRequestConfig) {
+        return ACHFilesApiFp(this.configuration).createNewFile(fileID, body, xRequestID, skipAll, allowEmptyIndividualName, allowInvalidAmounts, allowInvalidCheckDigit, allowMissingFileControl, allowMissingFileHeader, allowSpecialCharacters, allowUnorderedBatchNumbers, allowZeroBatches, bypassBatchValidation, bypassCompanyIdentificationMatch, bypassDestination, bypassDestinationValidation, bypassOrigin, bypassOriginValidation, customReturnCodes, customTraceNumbers, preserveBatchNumbers, preserveSpaces, requireABAOrigin, skipBatchHeaderCompanyValidation, skipFileCreationValidation, unequalAddendaCounts, unequalServiceClassCode, unorderedBatchNumbers, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**
@@ -4732,14 +5196,14 @@ export class ACHFilesApi extends BaseAPI {
     /**
      * Split one File into two. One with only debits and one with only credits.
      * @summary Segment File
+     * @param {string} body ACH file in Nacha format, or a JSON object with the ACH file in the &#x60;file&#x60; field and optional &#x60;opts&#x60; and &#x60;validateOpts&#x60; fields. The request needs a file. A missing or empty body, or a JSON object without a &#x60;file&#x60; field, returns a 400 response. 
      * @param {string} [xRequestID] Optional Request ID allows application developer to trace requests through the system\&#39;s logs
-     * @param {string} [body] ACH file (in Nacha or JSON formatting) along with optional segment configuration
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      * @memberof ACHFilesApi
      */
-    public segmentFile(xRequestID?: string, body?: string, options?: AxiosRequestConfig) {
-        return ACHFilesApiFp(this.configuration).segmentFile(xRequestID, body, options).then((request) => request(this.axios, this.basePath));
+    public segmentFile(body: string, xRequestID?: string, options?: AxiosRequestConfig) {
+        return ACHFilesApiFp(this.configuration).segmentFile(body, xRequestID, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**
@@ -4777,6 +5241,7 @@ export class ACHFilesApi extends BaseAPI {
      * @param {boolean} [bypassOriginValidation] Optional parameter to configure ImmediateOrigin validation
      * @param {boolean} [customReturnCodes] Optional parameter to configure ImmediateDestination validation
      * @param {boolean} [customTraceNumbers] Optional parameter to configure ImmediateDestination validation
+     * @param {boolean} [preserveBatchNumbers] File.Create leaves each batch\&#39;s BatchNumber as-is instead of assigning 1, 2, 3, ... in write order.
      * @param {boolean} [preserveSpaces] Optional parameter to save all padding spaces
      * @param {boolean} [requireABAOrigin] Optional parameter to configure ImmediateOrigin validation
      * @param {boolean} [skipFileCreationValidation] Optional parameter to skip validation of the FileCreationTime and FileCreationDate fields in a file header
@@ -4790,8 +5255,8 @@ export class ACHFilesApi extends BaseAPI {
      * @throws {RequiredError}
      * @memberof ACHFilesApi
      */
-    public validateFile(fileID: string, skipAll?: boolean, allowEmptyIndividualName?: boolean, allowInvalidAmounts?: boolean, allowInvalidCheckDigit?: boolean, allowMissingFileControl?: boolean, allowMissingFileHeader?: boolean, allowSpecialCharacters?: boolean, allowUnorderedBatchNumbers?: boolean, allowZeroBatches?: boolean, bypassBatchValidation?: boolean, bypassCompanyIdentificationMatch?: boolean, bypassDestination?: boolean, bypassDestinationValidation?: boolean, bypassOrigin?: boolean, bypassOriginValidation?: boolean, customReturnCodes?: boolean, customTraceNumbers?: boolean, preserveSpaces?: boolean, requireABAOrigin?: boolean, skipFileCreationValidation?: boolean, skipBatchHeaderCompanyValidation?: boolean, unequalAddendaCounts?: boolean, unequalServiceClassCode?: boolean, unorderedBatchNumbers?: boolean, xRequestID?: string, validateOpts?: ValidateOpts, options?: AxiosRequestConfig) {
-        return ACHFilesApiFp(this.configuration).validateFile(fileID, skipAll, allowEmptyIndividualName, allowInvalidAmounts, allowInvalidCheckDigit, allowMissingFileControl, allowMissingFileHeader, allowSpecialCharacters, allowUnorderedBatchNumbers, allowZeroBatches, bypassBatchValidation, bypassCompanyIdentificationMatch, bypassDestination, bypassDestinationValidation, bypassOrigin, bypassOriginValidation, customReturnCodes, customTraceNumbers, preserveSpaces, requireABAOrigin, skipFileCreationValidation, skipBatchHeaderCompanyValidation, unequalAddendaCounts, unequalServiceClassCode, unorderedBatchNumbers, xRequestID, validateOpts, options).then((request) => request(this.axios, this.basePath));
+    public validateFile(fileID: string, skipAll?: boolean, allowEmptyIndividualName?: boolean, allowInvalidAmounts?: boolean, allowInvalidCheckDigit?: boolean, allowMissingFileControl?: boolean, allowMissingFileHeader?: boolean, allowSpecialCharacters?: boolean, allowUnorderedBatchNumbers?: boolean, allowZeroBatches?: boolean, bypassBatchValidation?: boolean, bypassCompanyIdentificationMatch?: boolean, bypassDestination?: boolean, bypassDestinationValidation?: boolean, bypassOrigin?: boolean, bypassOriginValidation?: boolean, customReturnCodes?: boolean, customTraceNumbers?: boolean, preserveBatchNumbers?: boolean, preserveSpaces?: boolean, requireABAOrigin?: boolean, skipFileCreationValidation?: boolean, skipBatchHeaderCompanyValidation?: boolean, unequalAddendaCounts?: boolean, unequalServiceClassCode?: boolean, unorderedBatchNumbers?: boolean, xRequestID?: string, validateOpts?: ValidateOpts, options?: AxiosRequestConfig) {
+        return ACHFilesApiFp(this.configuration).validateFile(fileID, skipAll, allowEmptyIndividualName, allowInvalidAmounts, allowInvalidCheckDigit, allowMissingFileControl, allowMissingFileHeader, allowSpecialCharacters, allowUnorderedBatchNumbers, allowZeroBatches, bypassBatchValidation, bypassCompanyIdentificationMatch, bypassDestination, bypassDestinationValidation, bypassOrigin, bypassOriginValidation, customReturnCodes, customTraceNumbers, preserveBatchNumbers, preserveSpaces, requireABAOrigin, skipFileCreationValidation, skipBatchHeaderCompanyValidation, unequalAddendaCounts, unequalServiceClassCode, unorderedBatchNumbers, xRequestID, validateOpts, options).then((request) => request(this.axios, this.basePath));
     }
 }
 

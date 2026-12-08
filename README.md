@@ -97,7 +97,7 @@ const file: CreateFile = {
     immediateOriginName: 'My Company',
     immediateDestination: '231380104',
     immediateDestinationName: 'Receiving Bank',
-    // Format YYMMDD. The current TypeScript type requires this field.
+    // Format YYMMDD. This field is optional in the TypeScript type.
     // The server sets the current date when both date and time are empty.
     fileCreationDate: '261126',
   },
@@ -124,9 +124,7 @@ const file: CreateFile = {
       ],
     },
   ],
-  // The generated CreateFile type currently requires IATBatches.
-  // The moov-io/ach server accepts a file that omits this field.
-  IATBatches: [],
+  // IATBatches is optional in the generated CreateFile type.
 };
 
 async function buildPayrollFile() {
@@ -199,11 +197,15 @@ npm run build
 
 `make client` regenerates the TypeScript client from a moov-io/ach OpenAPI document. It requires `make`, Java, and Maven.
 
-The committed client was generated from [moov-io/ach v1.62.0](https://github.com/moov-io/ach/tree/v1.62.0). The current ach release is v1.69.1, which adds the `preserveBatchNumbers` query parameter and the `originatorDateOfBirth` and `receiverDateOfBirth` fields. To generate from a different tag:
+The committed client was generated from [moov-io/ach master at `babc1f34`](https://github.com/moov-io/ach/commit/babc1f34f15ba51bb2a7dc1612bc8e8b07329bba). The latest ach release is v1.70.1. Compared with ach v1.62.0, this client adds the `balanceFile` and `createFileWithGeneratedID` methods, the `preserveBatchNumbers` query parameter, and the `originatorDateOfBirth` and `receiverDateOfBirth` fields. `ACH_VERSION` can be a tag, a branch, or a commit. To regenerate the committed client:
 
 ```bash
-make client ACH_VERSION=v1.69.1
+make client ACH_VERSION=babc1f34f15ba51bb2a7dc1612bc8e8b07329bba
 ```
+
+The default `ACH_VERSION` in the makefile is this commit. If you use an older ach tag, the generated client does not have the newer endpoints.
+
+The `balanceFile` and `createFileWithGeneratedID` methods need a moov-io/ach server that is newer than v1.70.1. Ach v1.69.1 and v1.70.1 servers do not have these endpoints.
 
 ## Generating Docs
 
