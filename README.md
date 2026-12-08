@@ -274,6 +274,7 @@ A JavaScript call that passes the Axios `options` object by position in the old 
 
 - `checkFile`: the object becomes `xRequestID`. The client sends `[object Object]` in the `X-Request-ID` header.
 - `createFile` and `createNewFile`: the object becomes `unorderedBatchNumbers`. The client puts the properties of the object in the query parameters, for example `unorderedBatchNumbers.timeout=5000`.
+  If the object contains credentials, for example an `Authorization` header or an `auth` object, the client puts these credentials in the request URL. Server logs, proxies and other systems that record URLs can then contain these credentials.
 - `validateFile`: the object becomes `validateOpts`. The client can put the object in the request body of `POST /files/{fileID}/validate`.
 
 In all these cases, the per-call Axios settings, for example headers and timeout, are not used. TypeScript reports an error for `checkFile`, `createFile` and `createNewFile`, because the object is in a position that expects a string or a boolean. For `validateFile`, TypeScript reports an error when the object has no property in common with `ValidateOpts`, for example an object with only `timeout`. TypeScript does not report an error when the object has the type `any`.
