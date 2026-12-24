@@ -8,7 +8,7 @@ build:
 	npx tsc --build tsconfig.json
 
 .PHONY: client
-# Generating the client requires Java and Maven. The wrapper script uses Maven
+# Generating the client requires Java, Maven, curl, and a python command. The wrapper script uses Maven
 # to download the OpenAPI Generator JAR for OPENAPI_GENERATOR_VERSION.
 client:
 	@chmod +x ./openapi-generator
