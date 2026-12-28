@@ -12,13 +12,13 @@ This package is an HTTP client. Every create, parse, or validate call needs a ru
 Start the server with Docker:
 
 ```bash
-docker run -p 8080:8080 -p 9090:9090 moov/ach:v1.69.1
+docker run -p 8080:8080 -p 9090:9090 moov/ach:v1.72.2
 ```
 
 Or install and run the Go binary:
 
 ```bash
-go install github.com/moov-io/ach/cmd/server@v1.69.1
+go install github.com/moov-io/ach/cmd/server@v1.72.2
 server
 ```
 
@@ -26,23 +26,37 @@ The default client base path is `http://localhost:8080`. See the [moov-io/ach RE
 
 ## Installation
 
-Install in your Node.js or TypeScript project using npm:
+The npm `latest` tag is still 1.12.0 (published August 2024). 1.12.0 does not contain the current client code. The 1.12.0 package bundles the openapi-generator jar. It does not have these methods:
 
-```bash
-npm install ach-node-sdk
-```
+- `mergeFiles`
+- `reverseFile`
+- `createNewFile`
+- `balanceFile`
+- `createFileWithGeneratedID`
 
-The npm `latest` tag is still 1.12.0 (published August 2024). GitHub's latest release is v1.14.0, which adds `createNewFile`, `mergeFiles`, and `reverseFile`. This repository is at 2.0.0. Until 2.0.0 is published to npm, clone this repository and install a local tarball:
+The PPD example in this README does not compile with 1.12.0. In 1.12.0, `EntryDetailTransactionCodeEnum` does not exist. In 1.12.0, `CreateFile` must have `IATBatches`. GitHub's latest release is v1.14.0. This repository is at 2.0.0. npm does not have 2.0.0.
+
+Until npm has 2.0.0, build a tarball from this repository. Then install the tarball in your project. First, build the tarball in a clone of this repository:
 
 ```bash
 git clone https://github.com/moov-io/ach-node-sdk.git
 cd ach-node-sdk
 npm ci
 npm pack
-npm install ./ach-node-sdk-2.0.0.tgz
 ```
 
-`npm pack` compiles TypeScript into `dist/` before it writes the tarball.
+`npm pack` compiles TypeScript into `dist/` before it writes `ach-node-sdk-2.0.0.tgz`.
+
+Then, from your own project directory, install the tarball:
+
+```bash
+cd /path/to/your-project
+npm install /path/to/ach-node-sdk/ach-node-sdk-2.0.0.tgz
+```
+
+Do not run `npm install ./ach-node-sdk-2.0.0.tgz` inside the cloned repository. That command installs the SDK into itself. It also changes `package.json` and `package-lock.json` in the clone.
+
+`npm install ach-node-sdk` installs 1.12.0 from npm. Do not use this command until 2.0.0 is published.
 
 ## Usage
 
@@ -78,16 +92,17 @@ achFilesApi.getFiles().then(({ data }) => {
 
 `createFile` and `createNewFile` take `body` as a `string`. The client sends that string as `text/plain`. The server accepts either NACHA text or JSON (use `JSON.stringify` on a `CreateFile` object). Amounts are integer cents. On a failed request, the server error message is at `error.response.data.error`.
 
+The examples below are TypeScript. You can run them with [tsx](https://www.npmjs.com/package/tsx): `npx tsx example.ts`. You can also compile them with `tsc`. Then run the JavaScript output with Node.js. Node.js 22.18 and later, and Node.js 23.6 and later, can also run a `.ts` file directly. This works when `package.json` has `"type": "module"` or no `type` field. It does not work when `package.json` has `"type": "commonjs"`. Before you compile with `tsc`, install the Node.js type definitions: `npm install --save-dev @types/node`.
+
 ### Build a PPD credit file
 
 ```ts
 import {
   ACHFilesApi,
   Configuration,
-  CreateFile,
   EntryDetailTransactionCodeEnum,
-  ModelError,
 } from 'ach-node-sdk';
+import type { CreateFile, ModelError } from 'ach-node-sdk';
 
 const achFilesApi = new ACHFilesApi(
   new Configuration({ basePath: 'http://localhost:8080' })
@@ -146,6 +161,7 @@ async function buildPayrollFile() {
   } catch (err) {
     const e = err as { response?: { data?: { error?: string } }; message?: string };
     console.error(e.response?.data?.error ?? e.message);
+    process.exitCode = 1;
   }
 }
 
@@ -156,7 +172,8 @@ buildPayrollFile();
 
 ```ts
 import * as fs from 'fs';
-import { ACHFilesApi, Configuration, ModelError } from 'ach-node-sdk';
+import { ACHFilesApi, Configuration } from 'ach-node-sdk';
+import type { ModelError } from 'ach-node-sdk';
 
 const achFilesApi = new ACHFilesApi(
   new Configuration({ basePath: 'http://localhost:8080' })
@@ -164,7 +181,9 @@ const achFilesApi = new ACHFilesApi(
 
 async function parseAchFile() {
   try {
-    const nacha = fs.readFileSync('./incoming.ach', 'utf8');
+    // Use a NACHA file, for example ppd-debit.ach from
+    // https://github.com/moov-io/ach/tree/master/test/testdata
+    const nacha = fs.readFileSync('./ppd-debit.ach', 'utf8');
     const created = await achFilesApi.createFile('upload-001', nacha);
     console.log(created.data.id);
 
@@ -180,10 +199,86 @@ async function parseAchFile() {
   } catch (err) {
     const e = err as { response?: { data?: { error?: string } }; message?: string };
     console.error(e.response?.data?.error ?? e.message);
+    process.exitCode = 1;
   }
 }
 
 parseAchFile();
+```
+
+### Merge, reverse, and flatten files
+
+`mergeFiles` and `reverseFile` are not in npm 1.12.0. Use the tarball install from this repository for these two methods. `flattenFile` is also in npm 1.12.0. You can use npm 1.12.0 or the tarball for `flattenFile`.
+
+`mergeFiles` merges the files with the given IDs into one or more files. The files `payroll-001` and `payroll-002` must be on the server. The PPD example creates `payroll-001`. Create `payroll-002` in the same way before you run this example. The response contains the merged files:
+
+```ts
+import { ACHFilesApi, Configuration } from 'ach-node-sdk';
+
+const achFilesApi = new ACHFilesApi(
+  new Configuration({ basePath: 'http://localhost:8080' })
+);
+
+async function mergeFiles() {
+  try {
+    const merged = await achFilesApi.mergeFiles({ fileIDs: ['payroll-001', 'payroll-002'] });
+    for (const file of merged.data.files ?? []) {
+      console.log(file.id);
+    }
+  } catch (err) {
+    const e = err as { response?: { data?: { error?: string } }; message?: string };
+    console.error(e.response?.data?.error ?? e.message);
+    process.exitCode = 1;
+  }
+}
+
+mergeFiles();
+```
+
+`reverseFile` creates a new file that reverses each entry of the given file. The file must be on the server. The response contains the ID of the new file:
+
+```ts
+import { ACHFilesApi, Configuration } from 'ach-node-sdk';
+
+const achFilesApi = new ACHFilesApi(
+  new Configuration({ basePath: 'http://localhost:8080' })
+);
+
+async function reverseFile() {
+  try {
+    const reversed = await achFilesApi.reverseFile('payroll-001');
+    console.log(reversed.data.id);
+  } catch (err) {
+    const e = err as { response?: { data?: { error?: string } }; message?: string };
+    console.error(e.response?.data?.error ?? e.message);
+    process.exitCode = 1;
+  }
+}
+
+reverseFile();
+```
+
+`flattenFile` consolidates the batches and entries of a file into the minimum number of batches. The file must be on the server. The response contains the ID of the flattened file:
+
+```ts
+import { ACHFilesApi, Configuration } from 'ach-node-sdk';
+
+const achFilesApi = new ACHFilesApi(
+  new Configuration({ basePath: 'http://localhost:8080' })
+);
+
+async function flattenFile() {
+  try {
+    const flattened = await achFilesApi.flattenFile('payroll-001');
+    console.log(flattened.data.id);
+  } catch (err) {
+    const e = err as { response?: { data?: { error?: string } }; message?: string };
+    console.error(e.response?.data?.error ?? e.message);
+    process.exitCode = 1;
+  }
+}
+
+flattenFile();
 ```
 
 See the [generated documentation](https://moov-io.github.io/ach-node-sdk/docs/) for more detail.
@@ -201,9 +296,9 @@ npm run build
 
 ## Generating Client
 
-`make client` regenerates the TypeScript client from a moov-io/ach OpenAPI document. It requires `make`, Java, and Maven.
+`make client` regenerates the TypeScript client from a moov-io/ach OpenAPI document. It requires `make`, Java, Maven, curl, and a `python` command on `PATH`. The `openapi-generator` script stops if it cannot find `mvn`, `python`, or `curl`. A system that has only `python3` does not have a `python` command.
 
-The committed client was generated from [moov-io/ach master at `82c06daf`](https://github.com/moov-io/ach/commit/82c06daf47ad6ff45253a9594c2557656283906f). The latest ach release is v1.70.1. Compared with ach v1.62.0, this client adds the `balanceFile` and `createFileWithGeneratedID` methods, the `preserveBatchNumbers` query parameter, the `originatorDateOfBirth` and `receiverDateOfBirth` fields, and the `CreateFileErrorResponse` and `DeleteFileResponse` types. `ACH_VERSION` can be a tag, a branch, or a commit. To regenerate the committed client:
+The committed client was generated from [moov-io/ach master at `82c06daf`](https://github.com/moov-io/ach/commit/82c06daf47ad6ff45253a9594c2557656283906f). The latest ach release is v1.72.2. Compared with ach v1.62.0, this client adds the `balanceFile` and `createFileWithGeneratedID` methods, the `preserveBatchNumbers` query parameter, the `originatorDateOfBirth` and `receiverDateOfBirth` fields, and the `CreateFileErrorResponse` and `DeleteFileResponse` types. `ACH_VERSION` can be a tag, a branch, or a commit. To regenerate the committed client:
 
 ```bash
 make client ACH_VERSION=82c06daf47ad6ff45253a9594c2557656283906f
@@ -211,7 +306,7 @@ make client ACH_VERSION=82c06daf47ad6ff45253a9594c2557656283906f
 
 The default `ACH_VERSION` in the makefile is this commit. If you use an older ach tag, the generated client does not have the newer endpoints.
 
-The `balanceFile` and `createFileWithGeneratedID` methods are new in this client. The moov-io/ach servers v1.69.1 and v1.70.1 already have the matching endpoints: `POST /files/{fileID}/balance`, and `POST /files/{fileID}` with the file ID `create`.
+The `balanceFile` and `createFileWithGeneratedID` methods are new in this client. The moov-io/ach servers v1.69.1 and later already have the matching endpoints: `POST /files/{fileID}/balance`, and `POST /files/{fileID}` with the file ID `create`.
 
 ## Upgrade Notes
 
